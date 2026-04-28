@@ -1,0 +1,1344 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Agentes Inteligentes — IA</title>
+<style>
+*,*::before,*::after{margin:0;padding:0;box-sizing:border-box}
+
+:root{
+  --bg:#070d1f;
+  --bg2:#0d1535;
+  --blue:#3b82f6;
+  --cyan:#06b6d4;
+  --purple:#8b5cf6;
+  --pink:#ec4899;
+  --green:#10b981;
+  --orange:#f59e0b;
+  --text:#e2e8f0;
+  --text2:#94a3b8;
+  --card:rgba(255,255,255,0.04);
+  --border:rgba(255,255,255,0.09);
+}
+
+html,body{width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,-apple-system,sans-serif}
+
+/* ── PRESENTATION ── */
+#pres{width:100vw;height:100vh;position:relative;overflow:hidden}
+
+/* ── SLIDES ── */
+.slide{
+  position:absolute;inset:0;
+  display:flex;flex-direction:column;
+  padding:52px 72px 90px;
+  will-change:transform,opacity;
+  transition:transform .62s cubic-bezier(.77,0,.18,1),opacity .62s ease;
+  overflow:hidden;
+}
+.slide.right{transform:translateX(100%);opacity:0}
+.slide.left{transform:translateX(-100%);opacity:0}
+.slide.active{transform:translateX(0);opacity:1}
+
+/* grid bg */
+.slide::before{
+  content:'';position:absolute;inset:0;pointer-events:none;
+  background-image:linear-gradient(rgba(59,130,246,.025) 1px,transparent 1px),
+                   linear-gradient(90deg,rgba(59,130,246,.025) 1px,transparent 1px);
+  background-size:55px 55px;
+}
+
+/* ── BG THEMES ── */
+.bg-cover{background:
+  radial-gradient(circle at 15% 55%,rgba(59,130,246,.28) 0%,transparent 52%),
+  radial-gradient(circle at 82% 25%,rgba(139,92,246,.22) 0%,transparent 48%),
+  radial-gradient(circle at 50% 90%,rgba(6,182,212,.18) 0%,transparent 40%),
+  linear-gradient(135deg,#060b1a 0%,#0d1535 100%);
+  justify-content:center;align-items:center;text-align:center}
+
+.bg-default{background:linear-gradient(135deg,#070d1f 0%,#0d1535 60%,#0f1a30 100%)}
+
+/* ── TYPOGRAPHY ── */
+.eyebrow{font-size:11px;font-weight:700;letter-spacing:3px;text-transform:uppercase;color:var(--cyan);margin-bottom:14px;opacity:.85}
+
+h1{font-size:clamp(2.8rem,5.5vw,5rem);font-weight:900;line-height:1.08;
+   background:linear-gradient(140deg,#fff 0%,var(--cyan) 100%);
+   -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+   margin-bottom:20px}
+
+h2{font-size:clamp(1.7rem,2.8vw,2.6rem);font-weight:800;line-height:1.15;
+   background:linear-gradient(135deg,#fff 20%,var(--cyan) 100%);
+   -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+   margin-bottom:0}
+
+h3{font-size:1rem;font-weight:700;color:var(--cyan);margin-bottom:7px}
+p,li{font-size:clamp(.85rem,1.1vw,1rem);line-height:1.72;color:var(--text2)}
+strong{color:var(--text)}
+
+.slide-header{margin-bottom:32px;position:relative;z-index:1}
+.slide-header::after{content:'';display:block;width:52px;height:3px;
+  background:linear-gradient(90deg,var(--blue),var(--cyan));border-radius:2px;margin-top:10px}
+
+/* ── CONTENT WRAPPER ── */
+.content{position:relative;z-index:1;flex:1;display:flex;flex-direction:column;min-height:0}
+
+/* ── GRID LAYOUTS ── */
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:22px;position:relative;z-index:1}
+.g3{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;position:relative;z-index:1}
+.g4{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;position:relative;z-index:1}
+.g5{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;position:relative;z-index:1}
+
+/* ── CARDS ── */
+.card{background:var(--card);border:1px solid var(--border);border-radius:16px;
+  padding:22px;position:relative;overflow:hidden;transition:border-color .3s,transform .3s}
+.card:hover{border-color:rgba(59,130,246,.3);transform:translateY(-2px)}
+.card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;border-radius:2px 2px 0 0}
+.card.c-blue::before{background:linear-gradient(90deg,var(--blue),var(--cyan))}
+.card.c-purple::before{background:linear-gradient(90deg,var(--purple),var(--pink))}
+.card.c-green::before{background:linear-gradient(90deg,var(--green),var(--cyan))}
+.card.c-cyan::before{background:linear-gradient(90deg,var(--cyan),var(--blue))}
+.card.c-pink::before{background:linear-gradient(90deg,var(--pink),var(--purple))}
+.card.c-orange::before{background:linear-gradient(90deg,var(--orange),var(--pink))}
+
+.icon{font-size:1.9rem;margin-bottom:10px;display:block}
+
+/* ── HIGHLIGHT ── */
+.hl{background:linear-gradient(135deg,rgba(59,130,246,.1),rgba(6,182,212,.09));
+  border:1px solid rgba(6,182,212,.28);border-radius:12px;padding:18px 22px;
+  position:relative;z-index:1;margin:12px 0}
+.hl p{color:var(--text);font-size:.97rem;font-style:italic}
+
+/* ── BULLET LIST ── */
+.blist{list-style:none;display:flex;flex-direction:column;gap:10px;position:relative;z-index:1}
+.blist li{display:flex;align-items:flex-start;gap:11px;padding:11px 15px;
+  background:var(--card);border-radius:10px;border:1px solid var(--border);font-size:.93rem}
+.blist li::before{content:'▸';color:var(--cyan);flex-shrink:0;margin-top:2px}
+
+/* ── TABLE ── */
+table{width:100%;border-collapse:collapse;font-size:.88rem;position:relative;z-index:1}
+th{background:rgba(59,130,246,.18);color:var(--cyan);padding:11px 14px;text-align:left;
+   font-weight:700;border-bottom:2px solid rgba(59,130,246,.28)}
+td{padding:9px 14px;border-bottom:1px solid var(--border);color:var(--text2)}
+tr:hover td{background:rgba(255,255,255,.025)}
+
+/* ── BADGES ── */
+.badge{display:inline-block;padding:2px 10px;border-radius:100px;font-size:11px;font-weight:700}
+.b-blue{background:rgba(59,130,246,.18);color:var(--blue)}
+.b-cyan{background:rgba(6,182,212,.18);color:var(--cyan)}
+.b-purple{background:rgba(139,92,246,.18);color:var(--purple)}
+.b-green{background:rgba(16,185,129,.18);color:var(--green)}
+.b-pink{background:rgba(236,72,153,.18);color:var(--pink)}
+.b-orange{background:rgba(245,158,11,.18);color:var(--orange)}
+
+/* ── COVER SPECIFIC ── */
+.cover-badge{display:inline-flex;align-items:center;gap:8px;
+  background:rgba(59,130,246,.13);border:1px solid rgba(59,130,246,.28);
+  border-radius:100px;padding:7px 20px;font-size:12px;color:var(--blue);
+  font-weight:700;letter-spacing:1px;margin-bottom:28px}
+.topics{display:flex;flex-wrap:wrap;gap:9px;justify-content:center;margin-top:28px}
+.t-chip{background:rgba(255,255,255,.05);border:1px solid var(--border);
+  border-radius:100px;padding:6px 16px;font-size:12px;color:var(--text2)}
+
+/* ── AGENT DIAGRAM ── */
+.agent-wrap{display:flex;align-items:center;justify-content:center;
+  gap:0;position:relative;z-index:1;flex:1;padding:10px 0}
+.d-box{border-radius:16px;padding:18px 26px;text-align:center;font-weight:700;font-size:.95rem}
+.d-env{background:rgba(6,182,212,.1);border:2px solid rgba(6,182,212,.45);min-width:155px;color:var(--cyan)}
+.d-agent{background:rgba(139,92,246,.1);border:2px solid rgba(139,92,246,.45);min-width:165px;color:var(--purple)}
+.d-inner{font-size:.78rem;font-weight:400;color:var(--text2);margin-top:5px}
+.arr-wrap{display:flex;flex-direction:column;gap:12px;padding:0 12px;align-items:center}
+.arr-row{display:flex;align-items:center;gap:8px;font-size:10px;color:var(--text2)}
+.arr{width:90px;height:2px;position:relative}
+.arr.fwd{background:linear-gradient(90deg,var(--cyan),var(--purple))}
+.arr.bwd{background:linear-gradient(90deg,var(--purple),var(--cyan))}
+.arr.fwd::after{content:'▶';position:absolute;right:-8px;top:-7px;color:var(--purple);font-size:13px}
+.arr.bwd::before{content:'◀';position:absolute;left:-8px;top:-7px;color:var(--cyan);font-size:13px}
+
+/* ── STATE GRAPH ── */
+.svg-wrap{position:relative;z-index:1;display:flex;justify-content:center;flex:1;align-items:center}
+
+/* ── PEAS ── */
+.peas-grid{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:1fr 1fr;gap:18px;flex:1;z-index:1;position:relative}
+.peas-card{background:var(--card);border-radius:16px;padding:22px;border:1px solid var(--border);overflow:hidden;position:relative}
+.peas-l{font-size:2.8rem;font-weight:900;line-height:1;margin-bottom:6px}
+
+/* ── NUMBER CIRCLE ── */
+.nc{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,var(--blue),var(--cyan));
+  display:flex;align-items:center;justify-content:center;font-weight:800;font-size:13px;flex-shrink:0;color:#fff}
+
+/* ── STEP ROW ── */
+.step{display:flex;align-items:flex-start;gap:14px;padding:13px 0;border-bottom:1px solid var(--border)}
+.step:last-child{border-bottom:none}
+.step h3{margin-bottom:3px;font-size:.97rem}
+.step p{font-size:.87rem}
+
+/* ── PROGRESS BAR ── */
+#prog{position:fixed;top:0;left:0;height:3px;
+  background:linear-gradient(90deg,var(--blue),var(--cyan),var(--purple));
+  transition:width .4s ease;z-index:9999}
+
+/* ── NAVIGATION ── */
+#nav{position:fixed;bottom:22px;left:50%;transform:translateX(-50%);
+  display:flex;align-items:center;gap:14px;
+  background:rgba(10,18,45,.82);backdrop-filter:blur(20px);
+  border:1px solid var(--border);border-radius:100px;
+  padding:9px 20px;z-index:9999}
+
+.nbtn{width:34px;height:34px;border-radius:50%;border:1px solid var(--border);
+  background:rgba(255,255,255,.05);color:var(--text);font-size:15px;cursor:pointer;
+  display:flex;align-items:center;justify-content:center;transition:all .2s}
+.nbtn:hover:not(:disabled){background:var(--blue);border-color:var(--blue)}
+.nbtn:disabled{opacity:.25;cursor:not-allowed}
+
+#dots{display:flex;gap:6px;align-items:center}
+.dot{width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,.22);
+  cursor:pointer;transition:all .3s;border:none}
+.dot.active{background:var(--cyan);width:20px;border-radius:4px}
+
+#cnt{font-size:11px;color:var(--text2);min-width:38px;text-align:center}
+
+/* ── KBD HINT ── */
+#kbdhint{position:fixed;top:18px;right:18px;font-size:11px;color:rgba(255,255,255,.18);z-index:9999}
+kbd{background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.1);
+  border-radius:4px;padding:2px 5px;font-size:11px;color:rgba(255,255,255,.25)}
+
+/* ── QUIZ CARD ── */
+.qcard{background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:12px;padding:13px 15px;display:flex;flex-direction:column;gap:8px}
+.qcard-head{display:flex;align-items:flex-start;gap:9px}
+.qcard-num{width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,var(--blue),var(--cyan));display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11px;flex-shrink:0;color:#fff;margin-top:2px}
+.qcard h3{font-size:.83rem;font-weight:600;color:var(--text);margin:0;line-height:1.4}
+/* ── QUIZ OPTIONS ── */
+.quiz-opts{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:0}
+.qopt{display:flex;align-items:center;gap:7px;padding:6px 10px;
+  background:rgba(255,255,255,.04);border:1px solid var(--border);
+  border-radius:8px;cursor:pointer;transition:all .2s;font-size:.78rem;color:var(--text2)}
+.qopt:hover{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.18);color:var(--text)}
+.qopt.selected{background:rgba(59,130,246,.14);border-color:rgba(59,130,246,.5);color:var(--text)}
+.qlet{display:inline-flex;align-items:center;justify-content:center;
+  width:20px;height:20px;border-radius:5px;font-size:10px;font-weight:800;flex-shrink:0}
+
+/* ── ANSWER CARDS v2 ── */
+.ans2-card{display:flex;align-items:flex-start;gap:11px;background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:12px;padding:13px 15px;position:relative;overflow:hidden}
+.ans2-card::before{content:'';position:absolute;left:0;top:0;bottom:0;width:3px;background:linear-gradient(180deg,var(--green),var(--cyan));border-radius:0 0 0 12px}
+.ans2-num{width:26px;height:26px;border-radius:50%;background:linear-gradient(135deg,var(--green),var(--cyan));display:flex;align-items:center;justify-content:center;font-weight:800;font-size:11px;flex-shrink:0;color:#fff;margin-top:1px}
+.ans2-body{flex:1;display:flex;flex-direction:column;gap:5px}
+.ans2-q{font-size:.78rem;color:var(--text2);line-height:1.35}
+.ans2-correct{display:flex;align-items:center;gap:8px}
+.ans2-letter{width:22px;height:22px;border-radius:5px;background:rgba(16,185,129,.25);border:1px solid rgba(16,185,129,.5);color:var(--green);display:inline-flex;align-items:center;justify-content:center;font-weight:800;font-size:11px;flex-shrink:0}
+.ans2-ans{font-size:.88rem;font-weight:700;color:var(--green)}
+.ans2-explain{font-size:.74rem;color:rgba(148,163,184,.6);line-height:1.45;padding-left:30px}
+/* ── ANSWER SUMMARY ── */
+.ans-summary{display:flex;align-items:center;justify-content:center;gap:8px;padding:0 0 14px;position:relative;z-index:1}
+.ans-sum-item{display:flex;align-items:center;gap:6px;background:rgba(16,185,129,.08);border:1px solid rgba(16,185,129,.2);border-radius:8px;padding:6px 14px}
+.ans-sum-n{font-size:.75rem;color:var(--text2);font-weight:600}
+.ans-sum-l{font-size:1.05rem;font-weight:900;color:var(--green)}
+
+/* ── FULL-SCREEN QUESTION SLIDES ── */
+.sq-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:28px;max-width:760px;margin:0 auto;width:100%}
+.sq-top{display:flex;align-items:center;gap:18px}
+.sq-badge{font-size:.8rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;
+  padding:5px 14px;border-radius:20px;
+  background:rgba(59,130,246,.12);border:1px solid rgba(59,130,246,.3);color:var(--blue)}
+.sq-num{width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,var(--blue),var(--cyan));
+  display:flex;align-items:center;justify-content:center;font-weight:900;font-size:1.3rem;color:#fff;flex-shrink:0}
+.sq-q{font-size:clamp(1.35rem,3vw,2rem);font-weight:700;color:var(--text);text-align:center;line-height:1.45;max-width:680px}
+.sq-opts{display:grid;grid-template-columns:1fr 1fr;gap:14px;width:100%}
+.sqopt{display:flex;align-items:center;gap:14px;padding:16px 22px;
+  background:rgba(255,255,255,.04);border:1.5px solid rgba(255,255,255,.1);
+  border-radius:14px;cursor:pointer;transition:.2s;font-size:1.05rem;color:var(--text2);
+  font-weight:500}
+.sqopt:hover{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.22);color:var(--text)}
+.sqopt.selected{background:rgba(59,130,246,.15);border-color:rgba(59,130,246,.55);color:var(--text)}
+.sqlet{width:38px;height:38px;border-radius:10px;display:flex;align-items:center;justify-content:center;
+  font-weight:900;font-size:1rem;flex-shrink:0}
+.sq-hint{font-size:.8rem;color:var(--text2);opacity:.6;text-align:center}
+
+/* ── FULL-SCREEN ANSWER SLIDES ── */
+.sa-wrap{display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:18px;max-width:680px;margin:0 auto;width:100%;text-align:center}
+.sa-top{margin-bottom:4px}
+.sa-q{font-size:1.05rem;color:var(--text2);max-width:560px;line-height:1.5}
+.sa-letter{
+  font-size:clamp(7rem,18vw,11rem);font-weight:900;line-height:1;
+  background:linear-gradient(135deg,var(--blue),var(--purple));
+  -webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text;
+  filter:drop-shadow(0 0 40px rgba(59,130,246,.35))}
+.sa-ans{font-size:clamp(1.3rem,3vw,1.9rem);font-weight:700;color:var(--text);max-width:560px;line-height:1.4}
+.sa-explain{font-size:1rem;color:var(--text2);max-width:540px;line-height:1.65;
+  background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);
+  border-radius:12px;padding:14px 22px}
+
+/* ── COMBINED ANSWER CARDS ── */
+.arc{flex:1;display:flex;flex-direction:column;align-items:center;gap:14px;
+  background:rgba(255,255,255,.04);border:1.5px solid rgba(255,255,255,.09);
+  border-radius:20px;padding:26px 12px 22px;min-width:0}
+.arc-n{font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.1em;color:var(--text2)}
+.arc-circle{width:110px;height:110px;border-radius:50%;display:flex;align-items:center;justify-content:center;
+  font-size:4.5rem;font-weight:900;color:#fff;line-height:1;
+  box-shadow:0 8px 32px rgba(0,0,0,.35)}
+.arc-ans{font-size:.78rem;color:var(--text2);text-align:center;line-height:1.55;max-width:150px}
+
+/* ── SCROLL ── */
+.scr{overflow-y:auto;flex:1}
+.scr::-webkit-scrollbar{width:3px}
+.scr::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1);border-radius:2px}
+
+/* ── PUZZLE ── */
+.puzzle{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;width:140px;height:140px}
+.pz{background:rgba(59,130,246,.18);border:1px solid rgba(59,130,246,.35);
+  border-radius:8px;display:flex;align-items:center;justify-content:center;
+  font-size:1.5rem;font-weight:800;color:var(--text)}
+.pz.empty{background:rgba(255,255,255,.03);border-color:rgba(255,255,255,.08)}
+.pz.goal-hl{background:rgba(16,185,129,.18);border-color:rgba(16,185,129,.4);color:var(--green)}
+
+.two-side{display:flex;align-items:center;gap:32px;flex:1;position:relative;z-index:1}
+.puzzle-label{font-size:.8rem;color:var(--text2);text-align:center;margin-top:8px}
+
+/* Operator arrow */
+.op-arr{font-size:2rem;color:var(--cyan);align-self:center}
+
+/* ── SCROLLABLE TABLE WRAPPER ── */
+.tbl-wrap{position:relative;z-index:1;flex:1;overflow-y:auto;border-radius:12px;border:1px solid var(--border)}
+.tbl-wrap::-webkit-scrollbar{width:3px}
+.tbl-wrap::-webkit-scrollbar-thumb{background:rgba(255,255,255,.1)}
+
+/* ── FORMULA BOX ── */
+.formula{background:rgba(139,92,246,.1);border:1px solid rgba(139,92,246,.3);
+  border-radius:10px;padding:14px 18px;position:relative;z-index:1;margin:10px 0;text-align:center}
+.formula code{font-size:1.05rem;color:var(--purple);font-family:'Consolas','Courier New',monospace}
+
+</style>
+</head>
+<body>
+
+<div id="prog"></div>
+<div id="kbdhint"><kbd>←</kbd> <kbd>→</kbd> navegar &nbsp;·&nbsp; <kbd>F</kbd> pantalla completa</div>
+
+<div id="pres">
+
+<!-- ═══════════════════════════════════════════════
+     SLIDE 0 — PORTADA
+════════════════════════════════════════════════ -->
+<div class="slide bg-cover active" id="s0">
+  <!-- decorative orbs -->
+  <div style="position:absolute;width:420px;height:420px;border-radius:50%;background:var(--blue);filter:blur(100px);opacity:.12;top:-100px;left:-80px;pointer-events:none"></div>
+  <div style="position:absolute;width:320px;height:320px;border-radius:50%;background:var(--purple);filter:blur(90px);opacity:.1;bottom:-60px;right:-60px;pointer-events:none"></div>
+
+  <div class="cover-badge">🤖 &nbsp;INTELIGENCIA ARTIFICIAL</div>
+  <h1 style="font-size:clamp(3rem,6vw,5.5rem)">AGENTES<br>INTELIGENTES</h1>
+  <p class="subtitle" style="max-width:560px;margin:0 auto">Fundamentos del modelamiento de problemas, espacios de estados y arquitecturas de agentes en IA</p>
+  <div class="topics">
+    <span class="t-chip">Modelamiento de Problemas</span>
+    <span class="t-chip">Estados · Operadores · Objetivos</span>
+    <span class="t-chip">Espacios de Estados</span>
+    <span class="t-chip">Agentes Inteligentes</span>
+    <span class="t-chip">Ambientes</span>
+    <span class="t-chip">Evaluación del Desempeño</span>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     SLIDE 1 — MODELAMIENTO DE PROBLEMAS
+════════════════════════════════════════════════ -->
+<div class="slide bg-default right" id="s1">
+  <div class="slide-header">
+    <div class="eyebrow">01 — Modelamiento</div>
+    <h2>Modelamiento de Problemas en IA</h2>
+  </div>
+  <div class="content">
+    <div class="hl">
+      <p>Modelar un problema significa <strong>formalizarlo</strong> de modo que un agente computacional pueda buscar y encontrar una solución de forma sistemática.</p>
+    </div>
+    <div class="g2" style="margin-top:20px;flex:1">
+      <div>
+        <h3 style="margin-bottom:14px">¿Por qué modelar?</h3>
+        <ul class="blist">
+          <li>Permite aplicar <strong>algoritmos de búsqueda</strong> de forma general</li>
+          <li>Separa el <strong>qué</strong> (el problema) del <strong>cómo</strong> (la estrategia)</li>
+          <li>Facilita la <strong>comparación y reutilización</strong> de soluciones</li>
+          <li>Habilita el razonamiento sobre <strong>optimalidad</strong> y completitud</li>
+        </ul>
+      </div>
+      <div>
+        <h3 style="margin-bottom:14px">Componentes formales</h3>
+        <div class="card c-blue" style="margin-bottom:12px">
+          <div class="step">
+            <div class="nc">S</div>
+            <div><h3 style="color:var(--blue)">Estado inicial</h3><p>Descripción del mundo al comenzar</p></div>
+          </div>
+          <div class="step">
+            <div class="nc" style="background:linear-gradient(135deg,var(--purple),var(--pink))">A</div>
+            <div><h3 style="color:var(--purple)">Acciones / Operadores</h3><p>Transformaciones posibles sobre estados</p></div>
+          </div>
+          <div class="step">
+            <div class="nc" style="background:linear-gradient(135deg,var(--green),var(--cyan))">G</div>
+            <div><h3 style="color:var(--green)">Prueba de objetivo</h3><p>Criterio que indica si se alcanzó la solución</p></div>
+          </div>
+          <div class="step">
+            <div class="nc" style="background:linear-gradient(135deg,var(--orange),var(--pink))">C</div>
+            <div><h3 style="color:var(--orange)">Función de costo</h3><p>Valor asociado a cada camino de estados</p></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     SLIDE 2 — ESTADOS, OPERADORES Y OBJETIVOS
+════════════════════════════════════════════════ -->
+<div class="slide bg-default right" id="s2">
+  <div class="slide-header">
+    <div class="eyebrow">02 — Representación</div>
+    <h2>Estados, Operadores y Objetivos</h2>
+  </div>
+  <div class="content">
+    <div class="g3" style="flex:1">
+
+      <div class="card c-blue" style="display:flex;flex-direction:column">
+        <span class="icon">📦</span>
+        <h3>Estado</h3>
+        <p>Representación <strong>abstracta y completa</strong> de una configuración del mundo en un instante dado.</p>
+        <div style="margin-top:14px;padding-top:14px;border-top:1px solid var(--border)">
+          <p style="font-size:.82rem;margin-bottom:6px"><span class="badge b-blue">Estado inicial</span></p>
+          <p style="font-size:.82rem">Punto de partida del agente antes de actuar.</p>
+          <p style="font-size:.82rem;margin-top:8px"><span class="badge b-cyan">Estado objetivo</span></p>
+          <p style="font-size:.82rem">Configuración que satisface la meta del agente.</p>
+        </div>
+      </div>
+
+      <div class="card c-purple" style="display:flex;flex-direction:column">
+        <span class="icon">⚙️</span>
+        <h3>Operadores / Acciones</h3>
+        <p>Transformaciones <strong>válidas</strong> que llevan de un estado a otro. Cada acción tiene:</p>
+        <ul style="list-style:none;margin-top:12px;display:flex;flex-direction:column;gap:8px">
+          <li style="font-size:.88rem"><span class="badge b-purple">Precondición</span> <span style="color:var(--text2)"> — Cuándo es aplicable</span></li>
+          <li style="font-size:.88rem"><span class="badge b-pink">Efecto</span> <span style="color:var(--text2)"> — Cómo modifica el estado</span></li>
+          <li style="font-size:.88rem"><span class="badge b-orange">Costo</span> <span style="color:var(--text2)"> — Precio de ejecutarla</span></li>
+        </ul>
+        <div class="formula" style="margin-top:14px">
+          <code>RESULTADO(s, a) → s'</code>
+        </div>
+      </div>
+
+      <div class="card c-green" style="display:flex;flex-direction:column">
+        <span class="icon">🎯</span>
+        <h3>Objetivo</h3>
+        <p>Puede definirse como:</p>
+        <ul style="list-style:none;margin-top:12px;display:flex;flex-direction:column;gap:10px">
+          <li style="font-size:.88rem;padding:8px 12px;background:rgba(16,185,129,.08);border-radius:8px;border:1px solid rgba(16,185,129,.2)">
+            <strong>Estado único</strong><br><span style="color:var(--text2)">Un estado exacto que buscar</span>
+          </li>
+          <li style="font-size:.88rem;padding:8px 12px;background:rgba(16,185,129,.08);border-radius:8px;border:1px solid rgba(16,185,129,.2)">
+            <strong>Conjunto de estados</strong><br><span style="color:var(--text2)">Cualquier estado que satisfaga una condición</span>
+          </li>
+          <li style="font-size:.88rem;padding:8px 12px;background:rgba(16,185,129,.08);border-radius:8px;border:1px solid rgba(16,185,129,.2)">
+            <strong>Función de evaluación</strong><br><span style="color:var(--text2)">Maximizar o minimizar una métrica</span>
+          </li>
+        </ul>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     SLIDE 3 — ESPACIOS DE ESTADOS
+════════════════════════════════════════════════ -->
+<div class="slide bg-default right" id="s3">
+  <div class="slide-header">
+    <div class="eyebrow">03 — Estructura</div>
+    <h2>Espacios de Estados</h2>
+  </div>
+  <div class="content">
+    <div class="g2" style="flex:1;align-items:start">
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div class="hl">
+          <p>Un <strong>espacio de estados</strong> es un grafo dirigido donde los <strong>nodos</strong> representan estados y los <strong>arcos</strong> representan operadores o acciones.</p>
+        </div>
+        <ul class="blist">
+          <li>El <strong>problema de búsqueda</strong> consiste en encontrar un camino desde el estado inicial hasta un estado objetivo</li>
+          <li>La <strong>solución</strong> es una secuencia de acciones que conecta ambos</li>
+          <li>El <strong>costo de la solución</strong> es la suma de costos de cada acción del camino</li>
+          <li>La <strong>solución óptima</strong> minimiza el costo total del camino</li>
+        </ul>
+        <div class="card c-cyan" style="margin-top:4px">
+          <h3>Árbol de búsqueda vs. Grafo</h3>
+          <p style="font-size:.88rem">En el <strong>árbol de búsqueda</strong> cada nodo es un camino único desde el inicio (puede repetir estados). En el <strong>grafo de estados</strong> cada nodo es único y puede revisitarse.</p>
+        </div>
+      </div>
+      <div class="svg-wrap">
+        <svg width="360" height="300" viewBox="0 0 360 300">
+          <defs>
+            <marker id="ah" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L8,3 z" fill="rgba(6,182,212,.7)"/>
+            </marker>
+            <marker id="ahg" markerWidth="8" markerHeight="8" refX="6" refY="3" orient="auto">
+              <path d="M0,0 L0,6 L8,3 z" fill="rgba(16,185,129,.9)"/>
+            </marker>
+          </defs>
+          <!-- edges -->
+          <line x1="80" y1="50" x2="150" y2="120" stroke="rgba(6,182,212,.45)" stroke-width="1.5" marker-end="url(#ah)"/>
+          <line x1="80" y1="50" x2="40" y2="140" stroke="rgba(6,182,212,.45)" stroke-width="1.5" marker-end="url(#ah)"/>
+          <line x1="150" y1="120" x2="220" y2="190" stroke="rgba(6,182,212,.45)" stroke-width="1.5" marker-end="url(#ah)"/>
+          <line x1="150" y1="120" x2="100" y2="200" stroke="rgba(6,182,212,.45)" stroke-width="1.5" marker-end="url(#ah)"/>
+          <line x1="40" y1="140" x2="100" y2="200" stroke="rgba(6,182,212,.45)" stroke-width="1.5" marker-end="url(#ah)"/>
+          <line x1="40" y1="140" x2="20" y2="230" stroke="rgba(6,182,212,.45)" stroke-width="1.5" marker-end="url(#ah)"/>
+          <!-- optimal path highlighted -->
+          <line x1="80" y1="50" x2="150" y2="120" stroke="rgba(16,185,129,.7)" stroke-width="2.5" marker-end="url(#ahg)"/>
+          <line x1="150" y1="120" x2="220" y2="190" stroke="rgba(16,185,129,.7)" stroke-width="2.5" marker-end="url(#ahg)"/>
+          <line x1="220" y1="190" x2="280" y2="260" stroke="rgba(16,185,129,.7)" stroke-width="2.5" marker-end="url(#ahg)"/>
+
+          <!-- extra nodes -->
+          <line x1="220" y1="190" x2="180" y2="265" stroke="rgba(6,182,212,.35)" stroke-width="1.5" marker-end="url(#ah)"/>
+          <line x1="100" y1="200" x2="160" y2="265" stroke="rgba(6,182,212,.35)" stroke-width="1.5" marker-end="url(#ah)"/>
+
+          <!-- nodes -->
+          <!-- S (initial) -->
+          <circle cx="80" cy="50" r="26" fill="rgba(59,130,246,.2)" stroke="rgba(59,130,246,.7)" stroke-width="2"/>
+          <text x="80" y="55" text-anchor="middle" fill="#93c5fd" font-size="14" font-weight="700">S₀</text>
+
+          <circle cx="150" cy="120" r="22" fill="rgba(6,182,212,.12)" stroke="rgba(6,182,212,.45)" stroke-width="1.5"/>
+          <text x="150" y="125" text-anchor="middle" fill="rgba(255,255,255,.7)" font-size="13">A</text>
+
+          <circle cx="40" cy="140" r="22" fill="rgba(6,182,212,.12)" stroke="rgba(6,182,212,.45)" stroke-width="1.5"/>
+          <text x="40" y="145" text-anchor="middle" fill="rgba(255,255,255,.7)" font-size="13">B</text>
+
+          <circle cx="220" cy="190" r="22" fill="rgba(16,185,129,.15)" stroke="rgba(16,185,129,.5)" stroke-width="1.5"/>
+          <text x="220" y="195" text-anchor="middle" fill="rgba(255,255,255,.7)" font-size="13">C</text>
+
+          <circle cx="100" cy="200" r="22" fill="rgba(6,182,212,.12)" stroke="rgba(6,182,212,.45)" stroke-width="1.5"/>
+          <text x="100" y="205" text-anchor="middle" fill="rgba(255,255,255,.7)" font-size="13">D</text>
+
+          <circle cx="20" cy="230" r="22" fill="rgba(6,182,212,.12)" stroke="rgba(6,182,212,.45)" stroke-width="1.5"/>
+          <text x="20" y="235" text-anchor="middle" fill="rgba(255,255,255,.7)" font-size="13">E</text>
+
+          <!-- Goals -->
+          <circle cx="280" cy="260" r="26" fill="rgba(16,185,129,.2)" stroke="rgba(16,185,129,.8)" stroke-width="2.5"/>
+          <text x="280" y="255" text-anchor="middle" fill="#6ee7b7" font-size="13" font-weight="700">G₁</text>
+          <text x="280" y="270" text-anchor="middle" fill="#6ee7b7" font-size="9">META</text>
+
+          <circle cx="180" cy="265" r="22" fill="rgba(16,185,129,.1)" stroke="rgba(16,185,129,.4)" stroke-width="1.5"/>
+          <text x="180" y="270" text-anchor="middle" fill="#6ee7b7" font-size="12">G₂</text>
+
+          <circle cx="160" cy="265" r="0"/>
+
+          <!-- Edge labels -->
+          <text x="124" y="85" fill="rgba(6,182,212,.7)" font-size="10">a₁</text>
+          <text x="52" y="97" fill="rgba(6,182,212,.7)" font-size="10">a₂</text>
+          <text x="193" y="160" fill="rgba(16,185,129,.8)" font-size="10" font-weight="700">a₃</text>
+          <text x="257" y="228" fill="rgba(16,185,129,.8)" font-size="10" font-weight="700">a₄</text>
+
+          <!-- Legend -->
+          <rect x="200" y="20" width="150" height="90" rx="8" fill="rgba(13,21,53,.8)" stroke="rgba(255,255,255,.08)" stroke-width="1"/>
+          <circle cx="218" cy="42" r="7" fill="rgba(59,130,246,.3)" stroke="rgba(59,130,246,.7)" stroke-width="1.5"/>
+          <text x="232" y="46" fill="rgba(255,255,255,.6)" font-size="11">Estado inicial</text>
+          <circle cx="218" cy="64" r="7" fill="rgba(16,185,129,.2)" stroke="rgba(16,185,129,.6)" stroke-width="1.5"/>
+          <text x="232" y="68" fill="rgba(255,255,255,.6)" font-size="11">Estado meta</text>
+          <line x1="210" y1="85" x2="230" y2="85" stroke="rgba(16,185,129,.8)" stroke-width="2.5" marker-end="url(#ahg)"/>
+          <text x="236" y="89" fill="rgba(255,255,255,.6)" font-size="11">Camino óptimo</text>
+          <line x1="210" y1="100" x2="230" y2="100" stroke="rgba(6,182,212,.5)" stroke-width="1.5" marker-end="url(#ah)"/>
+          <text x="236" y="104" fill="rgba(255,255,255,.6)" font-size="11">Otros caminos</text>
+        </svg>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     SLIDE 4 — EJEMPLO PRÁCTICO: 8-PUZZLE
+════════════════════════════════════════════════ -->
+<div class="slide bg-default right" id="s4">
+  <div class="slide-header">
+    <div class="eyebrow">04 — Ejemplo práctico</div>
+    <h2>El Problema del 8-Puzzle</h2>
+  </div>
+  <div class="content">
+    <div class="two-side" style="align-items:center;gap:40px">
+      <!-- Puzzles -->
+      <div style="display:flex;flex-direction:column;align-items:center;gap:24px">
+        <div style="display:flex;gap:32px;align-items:center">
+          <div>
+            <div class="puzzle">
+              <div class="pz">7</div><div class="pz">2</div><div class="pz">4</div>
+              <div class="pz">5</div><div class="pz empty"></div><div class="pz">6</div>
+              <div class="pz">8</div><div class="pz">3</div><div class="pz">1</div>
+            </div>
+            <div class="puzzle-label">Estado Inicial</div>
+          </div>
+          <div style="font-size:2.5rem;color:var(--cyan)">→</div>
+          <div>
+            <div class="puzzle">
+              <div class="pz goal-hl">1</div><div class="pz goal-hl">2</div><div class="pz goal-hl">3</div>
+              <div class="pz goal-hl">4</div><div class="pz goal-hl">5</div><div class="pz goal-hl">6</div>
+              <div class="pz goal-hl">7</div><div class="pz goal-hl">8</div><div class="pz empty"></div>
+            </div>
+            <div class="puzzle-label">Estado Objetivo</div>
+          </div>
+        </div>
+        <div style="background:rgba(59,130,246,.08);border:1px solid rgba(59,130,246,.2);border-radius:10px;padding:10px 18px;text-align:center">
+          <p style="font-size:.82rem">9! / 2 = <strong>181,440</strong> estados posibles alcanzables</p>
+        </div>
+      </div>
+      <!-- Formalization -->
+      <div style="flex:1;display:flex;flex-direction:column;gap:14px">
+        <div class="card c-blue">
+          <h3>📦 Estado</h3>
+          <p style="font-size:.88rem">Permutación de las 9 celdas (8 fichas + 1 vacío). Se puede representar como una matriz 3×3.</p>
+        </div>
+        <div class="card c-purple">
+          <h3>⚙️ Acciones</h3>
+          <p style="font-size:.88rem">Mover la ficha adyacente al espacio vacío: <span class="badge b-purple">Arriba</span> <span class="badge b-pink">Abajo</span> <span class="badge b-blue">Izquierda</span> <span class="badge b-cyan">Derecha</span></p>
+        </div>
+        <div class="card c-green">
+          <h3>🎯 Objetivo</h3>
+          <p style="font-size:.88rem">Alcanzar la configuración ordenada: 1,2,3 / 4,5,6 / 7,8,_</p>
+        </div>
+        <div class="card c-orange">
+          <h3>💰 Costo</h3>
+          <p style="font-size:.88rem">Cada movimiento tiene costo 1. Se busca la <strong>secuencia mínima</strong> de movimientos.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     SLIDE 5 — AGENTES INTELIGENTES
+════════════════════════════════════════════════ -->
+<div class="slide bg-default right" id="s5">
+  <div class="slide-header">
+    <div class="eyebrow">05 — Agentes</div>
+    <h2>Agentes Inteligentes</h2>
+  </div>
+  <div class="content">
+    <div class="g2" style="flex:1;align-items:start;gap:28px">
+      <div style="display:flex;flex-direction:column;gap:16px">
+        <div class="hl">
+          <p>Un <strong>agente</strong> es cualquier entidad que <strong>percibe su entorno</strong> a través de sensores y <strong>actúa sobre él</strong> mediante actuadores.</p>
+        </div>
+        <div class="card c-cyan">
+          <h3>Agente = Arquitectura + Programa</h3>
+          <p style="font-size:.88rem">El <strong>programa del agente</strong> implementa la función agente, mapeando percepciones en acciones. La <strong>arquitectura</strong> es el hardware/plataforma sobre la que corre.</p>
+        </div>
+        <div class="card c-blue">
+          <h3>Racionalidad</h3>
+          <p style="font-size:.88rem">Un agente racional <strong>hace lo correcto</strong> basándose en su medida de desempeño, su historial de percepciones y su conocimiento incorporado. <em>No es omnisciente.</em></p>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap">
+          <span class="badge b-blue">Sensores</span>
+          <span class="badge b-purple">Actuadores</span>
+          <span class="badge b-cyan">Función agente</span>
+          <span class="badge b-green">Percepción</span>
+          <span class="badge b-orange">Secuencia de percepciones</span>
+        </div>
+      </div>
+      <!-- Agent-Environment Diagram -->
+      <div style="display:flex;flex-direction:column;justify-content:center;gap:20px">
+        <div class="agent-wrap" style="flex-direction:column;gap:0">
+          <!-- Row with env + arrows + agent -->
+          <div style="display:flex;align-items:center;gap:0">
+            <div class="d-box d-env">
+              🌍 Entorno
+              <div class="d-inner">Objetos, agentes,<br>reglas del mundo</div>
+            </div>
+            <div class="arr-wrap">
+              <div class="arr-row">
+                <span>percepciones</span>
+                <div class="arr fwd"></div>
+              </div>
+              <div class="arr-row">
+                <div class="arr bwd"></div>
+                <span>acciones</span>
+              </div>
+            </div>
+            <div class="d-box d-agent" style="display:flex;flex-direction:column;align-items:center;gap:10px">
+              <div>🤖 Agente</div>
+              <div style="display:flex;gap:8px">
+                <div style="background:rgba(59,130,246,.15);border:1px solid rgba(59,130,246,.3);border-radius:8px;padding:5px 10px;font-size:.75rem;font-weight:600;color:var(--blue)">👁 Sensores</div>
+                <div style="background:rgba(236,72,153,.15);border:1px solid rgba(236,72,153,.3);border-radius:8px;padding:5px 10px;font-size:.75rem;font-weight:600;color:var(--pink)">🖐 Actuadores</div>
+              </div>
+              <div style="background:rgba(139,92,246,.1);border:1px solid rgba(139,92,246,.3);border-radius:8px;padding:6px 14px;font-size:.78rem;color:var(--text2)">Programa agente</div>
+            </div>
+          </div>
+        </div>
+        <div class="formula">
+          <code>f: P* → A</code>
+          <p style="font-size:.78rem;color:var(--text2);margin-top:6px">Historial de percepciones → Acción</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     SLIDE 6 — TIPOS DE AGENTES
+════════════════════════════════════════════════ -->
+<div class="slide bg-default right" id="s6">
+  <div class="slide-header">
+    <div class="eyebrow">06 — Arquitecturas</div>
+    <h2>Tipos de Agentes Inteligentes</h2>
+  </div>
+  <div class="content">
+    <div class="g3" style="flex:1">
+
+      <div class="card c-blue" style="display:flex;flex-direction:column">
+        <span class="icon">⚡</span>
+        <h3>Agente Reactivo Simple</h3>
+        <span class="badge b-blue" style="margin-bottom:10px;width:fit-content">Reglas condición-acción</span>
+        <p style="font-size:.85rem">Actúa solo basándose en la <strong>percepción actual</strong>. No tiene memoria del pasado ni modelo del mundo.</p>
+        <p style="font-size:.8rem;margin-top:8px;color:rgba(148,163,184,.6)">SI [condición] ENTONCES [acción]</p>
+      </div>
+
+      <div class="card c-cyan" style="display:flex;flex-direction:column">
+        <span class="icon">🧠</span>
+        <h3>Agente Basado en Modelo</h3>
+        <span class="badge b-cyan" style="margin-bottom:10px;width:fit-content">Estado interno</span>
+        <p style="font-size:.85rem">Mantiene un <strong>estado interno</strong> que refleja el estado del mundo no observable. Usa un modelo de cómo evoluciona el entorno.</p>
+      </div>
+
+      <div class="card c-purple" style="display:flex;flex-direction:column">
+        <span class="icon">🎯</span>
+        <h3>Agente Basado en Objetivos</h3>
+        <span class="badge b-purple" style="margin-bottom:10px;width:fit-content">Búsqueda y planificación</span>
+        <p style="font-size:.85rem">Combina información del estado con <strong>metas</strong>. Puede realizar búsqueda o planificación para alcanzar sus objetivos.</p>
+      </div>
+
+      <div class="card c-orange" style="display:flex;flex-direction:column">
+        <span class="icon">📊</span>
+        <h3>Agente Basado en Utilidad</h3>
+        <span class="badge b-orange" style="margin-bottom:10px;width:fit-content">Función de utilidad</span>
+        <p style="font-size:.85rem">Usa una <strong>función de utilidad</strong> que asigna un valor a los estados, permitiendo elegir entre metas conflictivas o bajo incertidumbre.</p>
+      </div>
+
+      <div class="card c-green" style="display:flex;flex-direction:column">
+        <span class="icon">🔄</span>
+        <h3>Agente que Aprende</h3>
+        <span class="badge b-green" style="margin-bottom:10px;width:fit-content">Aprendizaje automático</span>
+        <p style="font-size:.85rem">Mejora su desempeño con la <strong>experiencia</strong>. Tiene un elemento de aprendizaje, crítica, ejecutor y generador de problemas.</p>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     SLIDE 7 — AMBIENTES
+════════════════════════════════════════════════ -->
+<div class="slide bg-default right" id="s7">
+  <div class="slide-header">
+    <div class="eyebrow">07 — Ambientes</div>
+    <h2>Propiedades de los Ambientes</h2>
+  </div>
+  <div class="content">
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Propiedad</th>
+            <th>Tipo A</th>
+            <th>Tipo B</th>
+            <th>Descripción</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>Observabilidad</strong></td>
+            <td><span class="badge b-green">Completamente observable</span></td>
+            <td><span class="badge b-orange">Parcialmente observable</span></td>
+            <td>Si el agente puede ver el estado completo del entorno en cada momento</td>
+          </tr>
+          <tr>
+            <td><strong>Agentes</strong></td>
+            <td><span class="badge b-blue">Agente único</span></td>
+            <td><span class="badge b-purple">Multiagente</span></td>
+            <td>Cooperativo o competitivo; el diseño del agente cambia radicalmente</td>
+          </tr>
+          <tr>
+            <td><strong>Determinismo</strong></td>
+            <td><span class="badge b-cyan">Determinista</span></td>
+            <td><span class="badge b-pink">Estocástico</span></td>
+            <td>Si el siguiente estado está completamente determinado por el estado actual y la acción</td>
+          </tr>
+          <tr>
+            <td><strong>Secuencialidad</strong></td>
+            <td><span class="badge b-blue">Episódico</span></td>
+            <td><span class="badge b-purple">Secuencial</span></td>
+            <td>Si las decisiones actuales afectan las futuras (secuencial) o son independientes (episódico)</td>
+          </tr>
+          <tr>
+            <td><strong>Dinamismo</strong></td>
+            <td><span class="badge b-green">Estático</span></td>
+            <td><span class="badge b-orange">Dinámico</span></td>
+            <td>Si el entorno cambia mientras el agente delibera. Semidinámico: cambia el desempeño pero no el entorno</td>
+          </tr>
+          <tr>
+            <td><strong>Discretización</strong></td>
+            <td><span class="badge b-cyan">Discreto</span></td>
+            <td><span class="badge b-pink">Continuo</span></td>
+            <td>Número finito/infinito de estados, percepciones y acciones distintas</td>
+          </tr>
+          <tr>
+            <td><strong>Conocimiento</strong></td>
+            <td><span class="badge b-green">Conocido</span></td>
+            <td><span class="badge b-orange">Desconocido</span></td>
+            <td>Si el agente conoce las leyes del entorno (resultados de las acciones)</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="hl" style="margin-top:14px">
+      <p>El entorno más complejo es <strong>parcialmente observable, multiagente, estocástico, secuencial, dinámico, continuo y desconocido</strong> — el caso del mundo real.</p>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     SLIDE 8 — EJEMPLOS DE AMBIENTES
+════════════════════════════════════════════════ -->
+<div class="slide bg-default right" id="s8">
+  <div class="slide-header">
+    <div class="eyebrow">08 — Ejemplos</div>
+    <h2>Ambientes: Ejemplos Reales</h2>
+  </div>
+  <div class="content">
+    <div class="tbl-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th>Tarea / Agente</th>
+            <th>Observable</th>
+            <th>Agentes</th>
+            <th>Determinista</th>
+            <th>Episódico</th>
+            <th>Estático</th>
+            <th>Discreto</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><strong>🧩 Crucigrama</strong></td>
+            <td><span class="badge b-green">Total</span></td>
+            <td><span class="badge b-blue">Único</span></td>
+            <td><span class="badge b-cyan">Sí</span></td>
+            <td><span class="badge b-blue">Secuencial</span></td>
+            <td><span class="badge b-green">Sí</span></td>
+            <td><span class="badge b-cyan">Sí</span></td>
+          </tr>
+          <tr>
+            <td><strong>♟️ Ajedrez con reloj</strong></td>
+            <td><span class="badge b-green">Total</span></td>
+            <td><span class="badge b-purple">Multi</span></td>
+            <td><span class="badge b-cyan">Sí</span></td>
+            <td><span class="badge b-blue">Secuencial</span></td>
+            <td><span class="badge b-orange">Semi</span></td>
+            <td><span class="badge b-cyan">Sí</span></td>
+          </tr>
+          <tr>
+            <td><strong>🃏 Póker</strong></td>
+            <td><span class="badge b-orange">Parcial</span></td>
+            <td><span class="badge b-purple">Multi</span></td>
+            <td><span class="badge b-pink">No</span></td>
+            <td><span class="badge b-blue">Secuencial</span></td>
+            <td><span class="badge b-green">Sí</span></td>
+            <td><span class="badge b-cyan">Sí</span></td>
+          </tr>
+          <tr>
+            <td><strong>🚗 Conducción autónoma</strong></td>
+            <td><span class="badge b-orange">Parcial</span></td>
+            <td><span class="badge b-purple">Multi</span></td>
+            <td><span class="badge b-pink">No</span></td>
+            <td><span class="badge b-blue">Secuencial</span></td>
+            <td><span class="badge b-orange">Dinámico</span></td>
+            <td><span class="badge b-pink">Continuo</span></td>
+          </tr>
+          <tr>
+            <td><strong>🏥 Diagnóstico médico</strong></td>
+            <td><span class="badge b-orange">Parcial</span></td>
+            <td><span class="badge b-blue">Único</span></td>
+            <td><span class="badge b-pink">No</span></td>
+            <td><span class="badge b-blue">Secuencial</span></td>
+            <td><span class="badge b-green">Sí</span></td>
+            <td><span class="badge b-cyan">Sí</span></td>
+          </tr>
+          <tr>
+            <td><strong>🔬 Análisis de imagen</strong></td>
+            <td><span class="badge b-green">Total</span></td>
+            <td><span class="badge b-blue">Único</span></td>
+            <td><span class="badge b-cyan">Sí</span></td>
+            <td><span class="badge b-orange">Episódico</span></td>
+            <td><span class="badge b-green">Sí</span></td>
+            <td><span class="badge b-pink">Continuo</span></td>
+          </tr>
+          <tr>
+            <td><strong>🤖 Robot almacén</strong></td>
+            <td><span class="badge b-orange">Parcial</span></td>
+            <td><span class="badge b-purple">Multi</span></td>
+            <td><span class="badge b-pink">No</span></td>
+            <td><span class="badge b-orange">Episódico</span></td>
+            <td><span class="badge b-orange">Dinámico</span></td>
+            <td><span class="badge b-pink">Continuo</span></td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     SLIDE 9 — PEAS
+════════════════════════════════════════════════ -->
+<div class="slide bg-default right" id="s9">
+  <div class="slide-header">
+    <div class="eyebrow">09 — Framework</div>
+    <h2>PEAS — Especificación del Agente</h2>
+  </div>
+  <div class="content">
+    <div class="peas-grid">
+
+      <div class="peas-card" style="background:rgba(59,130,246,.07);border-color:rgba(59,130,246,.2)">
+        <div class="peas-l" style="background:linear-gradient(135deg,var(--blue),var(--cyan));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">P</div>
+        <h3 style="color:var(--blue)">Performance — Desempeño</h3>
+        <p style="font-size:.87rem">Medida que define qué tan bien actúa el agente. Debe estar centrada en el <strong>entorno</strong>, no en el comportamiento del agente.</p>
+        <div style="margin-top:10px;font-size:.8rem;color:rgba(148,163,184,.6)">
+          Ej. taxista: seguridad, rapidez, legalidad, confort, ganancia
+        </div>
+      </div>
+
+      <div class="peas-card" style="background:rgba(6,182,212,.07);border-color:rgba(6,182,212,.2)">
+        <div class="peas-l" style="background:linear-gradient(135deg,var(--cyan),var(--green));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">E</div>
+        <h3 style="color:var(--cyan)">Environment — Entorno</h3>
+        <p style="font-size:.87rem">El mundo en el que opera el agente. Determina qué percepciones son posibles y qué acciones están disponibles.</p>
+        <div style="margin-top:10px;font-size:.8rem;color:rgba(148,163,184,.6)">
+          Ej. taxista: calles, tráfico, peatones, pasajeros, clima
+        </div>
+      </div>
+
+      <div class="peas-card" style="background:rgba(139,92,246,.07);border-color:rgba(139,92,246,.2)">
+        <div class="peas-l" style="background:linear-gradient(135deg,var(--purple),var(--pink));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">A</div>
+        <h3 style="color:var(--purple)">Actuators — Actuadores</h3>
+        <p style="font-size:.87rem">Mecanismos por los cuales el agente actúa sobre el entorno. Son los efectores del agente.</p>
+        <div style="margin-top:10px;font-size:.8rem;color:rgba(148,163,184,.6)">
+          Ej. taxista: volante, acelerador, freno, bocina, pantalla
+        </div>
+      </div>
+
+      <div class="peas-card" style="background:rgba(16,185,129,.07);border-color:rgba(16,185,129,.2)">
+        <div class="peas-l" style="background:linear-gradient(135deg,var(--green),var(--cyan));-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text">S</div>
+        <h3 style="color:var(--green)">Sensors — Sensores</h3>
+        <p style="font-size:.87rem">Mecanismos por los cuales el agente percibe el entorno. Generan la <strong>secuencia de percepciones</strong> del agente.</p>
+        <div style="margin-top:10px;font-size:.8rem;color:rgba(148,163,184,.6)">
+          Ej. taxista: cámaras, GPS, odómetro, micrófono, sensores de contacto
+        </div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     SLIDE 10 — EVALUACIÓN DEL DESEMPEÑO
+════════════════════════════════════════════════ -->
+<div class="slide bg-default right" id="s10">
+  <div class="slide-header">
+    <div class="eyebrow">10 — Evaluación</div>
+    <h2>Evaluación del Desempeño</h2>
+  </div>
+  <div class="content">
+    <div class="g2" style="flex:1;align-items:start">
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <div class="hl">
+          <p>Un agente <strong>racional</strong> elige la acción que <strong>maximiza su medida de desempeño esperada</strong>, dado su historial de percepciones y conocimiento incorporado.</p>
+        </div>
+        <div class="step">
+          <div class="nc">1</div>
+          <div class="step" style="border:none;padding:0">
+            <div><h3>Medida de desempeño</h3><p style="font-size:.87rem">Criterio externo que evalúa el éxito. Debe ser definida por el <strong>diseñador</strong>, no por el agente mismo. Se establece según los efectos deseados en el entorno.</p></div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="nc" style="background:linear-gradient(135deg,var(--purple),var(--pink))">2</div>
+          <div class="step" style="border:none;padding:0">
+            <div><h3>Racionalidad vs. Omnisciencia</h3><p style="font-size:.87rem">La <strong>omnisciencia</strong> conoce el resultado real de sus acciones (imposible). La <strong>racionalidad</strong> maximiza el desempeño <em>esperado</em> con la información disponible.</p></div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="nc" style="background:linear-gradient(135deg,var(--green),var(--cyan))">3</div>
+          <div class="step" style="border:none;padding:0">
+            <div><h3>Recopilación de información</h3><p style="font-size:.87rem">Un agente racional puede <strong>explorar</strong> el entorno para obtener más información. La acción exploratoria puede ser racional aunque el resultado sea incierto.</p></div>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:14px">
+        <h3 style="margin-bottom:0;color:var(--text2)">Criterios para definir la medida de desempeño</h3>
+        <div class="card c-blue">
+          <h3>📈 Criterios cuantitativos</h3>
+          <p style="font-size:.87rem">Puntos acumulados, distancia mínima, tiempo empleado, errores cometidos, recursos consumidos.</p>
+        </div>
+        <div class="card c-purple">
+          <h3>✅ Criterios cualitativos</h3>
+          <p style="font-size:.87rem">Satisfacción del usuario, cumplimiento de restricciones, seguridad, legalidad, coherencia con políticas.</p>
+        </div>
+        <div class="card c-green">
+          <h3>⚖️ Racionalidad acotada</h3>
+          <p style="font-size:.87rem">En la práctica, los agentes operan con recursos limitados (tiempo, memoria). La racionalidad perfecta puede ser computacionalmente inviable.</p>
+        </div>
+        <div class="formula">
+          <code>Racional ≠ Perfecto ≠ Omnisciente</code>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════════════════════════════════════
+     SLIDE 11 — RESUMEN
+════════════════════════════════════════════════ -->
+<div class="slide bg-default right" id="s11">
+  <div class="slide-header">
+    <div class="eyebrow">11 — Cierre</div>
+    <h2>Resumen y Conceptos Clave</h2>
+  </div>
+  <div class="content">
+    <div class="g3" style="flex:1">
+
+      <div class="card c-blue" style="display:flex;flex-direction:column">
+        <h3>🧩 Modelamiento</h3>
+        <ul style="list-style:none;display:flex;flex-direction:column;gap:6px;margin-top:8px">
+          <li style="font-size:.83rem;color:var(--text2)">• Estado inicial <span class="badge b-blue" style="float:right">S₀</span></li>
+          <li style="font-size:.83rem;color:var(--text2)">• Función de transición <span class="badge b-cyan" style="float:right">T(s,a)</span></li>
+          <li style="font-size:.83rem;color:var(--text2)">• Prueba de objetivo <span class="badge b-blue" style="float:right">GOAL?</span></li>
+          <li style="font-size:.83rem;color:var(--text2)">• Función de costo <span class="badge b-cyan" style="float:right">g(n)</span></li>
+        </ul>
+      </div>
+
+      <div class="card c-purple" style="display:flex;flex-direction:column">
+        <h3>📦 Estados y Operadores</h3>
+        <ul style="list-style:none;display:flex;flex-direction:column;gap:6px;margin-top:8px">
+          <li style="font-size:.83rem;color:var(--text2)">• Estado = configuración del mundo</li>
+          <li style="font-size:.83rem;color:var(--text2)">• Operador: precond + efecto + costo</li>
+          <li style="font-size:.83rem;color:var(--text2)">• Espacio de estados = grafo</li>
+          <li style="font-size:.83rem;color:var(--text2)">• Solución = secuencia de acciones</li>
+        </ul>
+      </div>
+
+      <div class="card c-cyan" style="display:flex;flex-direction:column">
+        <h3>🤖 Agentes</h3>
+        <ul style="list-style:none;display:flex;flex-direction:column;gap:6px;margin-top:8px">
+          <li style="font-size:.83rem;color:var(--text2)">• Percibe → Razona → Actúa</li>
+          <li style="font-size:.83rem;color:var(--text2)">• 5 tipos: reactivo → aprende</li>
+          <li style="font-size:.83rem;color:var(--text2)">• Racional ≠ omnisciente</li>
+          <li style="font-size:.83rem;color:var(--text2)">• Función: P* → A</li>
+        </ul>
+      </div>
+
+      <div class="card c-green" style="display:flex;flex-direction:column">
+        <h3>🌍 Ambientes</h3>
+        <ul style="list-style:none;display:flex;flex-direction:column;gap:6px;margin-top:8px">
+          <li style="font-size:.83rem;color:var(--text2)">• Observable / Parcial</li>
+          <li style="font-size:.83rem;color:var(--text2)">• Determinista / Estocástico</li>
+          <li style="font-size:.83rem;color:var(--text2)">• Estático / Dinámico</li>
+          <li style="font-size:.83rem;color:var(--text2)">• Discreto / Continuo</li>
+        </ul>
+      </div>
+
+      <div class="card c-orange" style="display:flex;flex-direction:column">
+        <h3>📋 PEAS</h3>
+        <ul style="list-style:none;display:flex;flex-direction:column;gap:6px;margin-top:8px">
+          <li style="font-size:.83rem;color:var(--text2)"><strong style="color:var(--blue)">P</strong> — Medida de desempeño</li>
+          <li style="font-size:.83rem;color:var(--text2)"><strong style="color:var(--cyan)">E</strong> — Entorno</li>
+          <li style="font-size:.83rem;color:var(--text2)"><strong style="color:var(--purple)">A</strong> — Actuadores</li>
+          <li style="font-size:.83rem;color:var(--text2)"><strong style="color:var(--green)">S</strong> — Sensores</li>
+        </ul>
+      </div>
+
+      <div class="card c-pink" style="display:flex;flex-direction:column">
+        <h3>⚖️ Evaluación</h3>
+        <ul style="list-style:none;display:flex;flex-direction:column;gap:6px;margin-top:8px">
+          <li style="font-size:.83rem;color:var(--text2)">• Medida definida externamente</li>
+          <li style="font-size:.83rem;color:var(--text2)">• Maximizar desempeño esperado</li>
+          <li style="font-size:.83rem;color:var(--text2)">• Exploración = racionalidad</li>
+          <li style="font-size:.83rem;color:var(--text2)">• Racionalidad acotada</li>
+        </ul>
+      </div>
+
+    </div>
+    <div style="text-align:center;margin-top:16px;font-size:.8rem;color:rgba(148,163,184,.4);position:relative;z-index:1">
+      Russell & Norvig — Artificial Intelligence: A Modern Approach · Stuart J. Russell · Peter Norvig
+    </div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     SLIDE 12 — PREGUNTA 1
+══════════════════════════════════════════ -->
+<div class="slide bg-default right" id="s12">
+  <div class="sq-wrap">
+    <div class="sq-top">
+      <span class="sq-badge">Pregunta 1 de 5</span>
+      <div class="sq-num">1</div>
+    </div>
+    <div class="sq-q">¿Qué es un agente inteligente?</div>
+    <div class="sq-opts">
+      <div class="sqopt" data-q="1" data-v="A"><span class="sqlet" style="background:rgba(59,130,246,.18);color:var(--blue)">A</span><span>Un programa que solo responde preguntas</span></div>
+      <div class="sqopt" data-q="1" data-v="B"><span class="sqlet" style="background:rgba(139,92,246,.18);color:var(--purple)">B</span><span>Entidad que percibe su entorno y actúa sobre él</span></div>
+      <div class="sqopt" data-q="1" data-v="C"><span class="sqlet" style="background:rgba(6,182,212,.18);color:var(--cyan)">C</span><span>Un robot físico con ruedas</span></div>
+      <div class="sqopt" data-q="1" data-v="D"><span class="sqlet" style="background:rgba(16,185,129,.18);color:var(--green)">D</span><span>Una base de datos inteligente</span></div>
+    </div>
+    <div class="sq-hint">→ Siguiente pregunta</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     SLIDE 13 — PREGUNTA 2
+══════════════════════════════════════════ -->
+<div class="slide bg-default right" id="s13">
+  <div class="sq-wrap">
+    <div class="sq-top">
+      <span class="sq-badge">Pregunta 2 de 5</span>
+      <div class="sq-num" style="background:linear-gradient(135deg,var(--purple),var(--pink))">2</div>
+    </div>
+    <div class="sq-q">¿Cuál es el punto de partida al modelar un problema en IA?</div>
+    <div class="sq-opts">
+      <div class="sqopt" data-q="2" data-v="A"><span class="sqlet" style="background:rgba(59,130,246,.18);color:var(--blue)">A</span><span>La función de costo</span></div>
+      <div class="sqopt" data-q="2" data-v="B"><span class="sqlet" style="background:rgba(139,92,246,.18);color:var(--purple)">B</span><span>El estado objetivo</span></div>
+      <div class="sqopt" data-q="2" data-v="C"><span class="sqlet" style="background:rgba(6,182,212,.18);color:var(--cyan)">C</span><span>El estado inicial</span></div>
+      <div class="sqopt" data-q="2" data-v="D"><span class="sqlet" style="background:rgba(16,185,129,.18);color:var(--green)">D</span><span>Los operadores</span></div>
+    </div>
+    <div class="sq-hint">→ Siguiente pregunta</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     SLIDE 14 — PREGUNTA 3
+══════════════════════════════════════════ -->
+<div class="slide bg-default right" id="s14">
+  <div class="sq-wrap">
+    <div class="sq-top">
+      <span class="sq-badge">Pregunta 3 de 5</span>
+      <div class="sq-num" style="background:linear-gradient(135deg,var(--cyan),var(--blue))">3</div>
+    </div>
+    <div class="sq-q">¿Qué herramientas usa el agente para recibir información del entorno?</div>
+    <div class="sq-opts">
+      <div class="sqopt" data-q="3" data-v="A"><span class="sqlet" style="background:rgba(59,130,246,.18);color:var(--blue)">A</span><span>Actuadores</span></div>
+      <div class="sqopt" data-q="3" data-v="B"><span class="sqlet" style="background:rgba(139,92,246,.18);color:var(--purple)">B</span><span>Operadores</span></div>
+      <div class="sqopt" data-q="3" data-v="C"><span class="sqlet" style="background:rgba(6,182,212,.18);color:var(--cyan)">C</span><span>Sensores</span></div>
+      <div class="sqopt" data-q="3" data-v="D"><span class="sqlet" style="background:rgba(16,185,129,.18);color:var(--green)">D</span><span>Estados</span></div>
+    </div>
+    <div class="sq-hint">→ Siguiente pregunta</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     SLIDE 15 — PREGUNTA 4
+══════════════════════════════════════════ -->
+<div class="slide bg-default right" id="s15">
+  <div class="sq-wrap">
+    <div class="sq-top">
+      <span class="sq-badge">Pregunta 4 de 5</span>
+      <div class="sq-num" style="background:linear-gradient(135deg,var(--green),var(--cyan))">4</div>
+    </div>
+    <div class="sq-q">Un ambiente que <em style="color:var(--cyan);font-style:normal;font-weight:700">NO</em> cambia mientras el agente piensa o decide se llama:</div>
+    <div class="sq-opts">
+      <div class="sqopt" data-q="4" data-v="A"><span class="sqlet" style="background:rgba(59,130,246,.18);color:var(--blue)">A</span><span>Continuo</span></div>
+      <div class="sqopt" data-q="4" data-v="B"><span class="sqlet" style="background:rgba(139,92,246,.18);color:var(--purple)">B</span><span>Estático</span></div>
+      <div class="sqopt" data-q="4" data-v="C"><span class="sqlet" style="background:rgba(6,182,212,.18);color:var(--cyan)">C</span><span>Dinámico</span></div>
+      <div class="sqopt" data-q="4" data-v="D"><span class="sqlet" style="background:rgba(16,185,129,.18);color:var(--green)">D</span><span>Episódico</span></div>
+    </div>
+    <div class="sq-hint">→ Siguiente pregunta</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     SLIDE 16 — PREGUNTA 5
+══════════════════════════════════════════ -->
+<div class="slide bg-default right" id="s16">
+  <div class="sq-wrap">
+    <div class="sq-top">
+      <span class="sq-badge">Pregunta 5 de 5</span>
+      <div class="sq-num" style="background:linear-gradient(135deg,var(--orange),var(--pink))">5</div>
+    </div>
+    <div class="sq-q">¿Qué mide el desempeño de un agente racional?</div>
+    <div class="sq-opts">
+      <div class="sqopt" data-q="5" data-v="A"><span class="sqlet" style="background:rgba(59,130,246,.18);color:var(--blue)">A</span><span>La velocidad de sus sensores</span></div>
+      <div class="sqopt" data-q="5" data-v="B"><span class="sqlet" style="background:rgba(139,92,246,.18);color:var(--purple)">B</span><span>La cantidad de estados visitados</span></div>
+      <div class="sqopt" data-q="5" data-v="C"><span class="sqlet" style="background:rgba(6,182,212,.18);color:var(--cyan)">C</span><span>El éxito de sus acciones en el entorno</span></div>
+      <div class="sqopt" data-q="5" data-v="D"><span class="sqlet" style="background:rgba(16,185,129,.18);color:var(--green)">D</span><span>El tamaño de su memoria interna</span></div>
+    </div>
+    <div class="sq-hint">→ Ver respuestas</div>
+  </div>
+</div>
+
+<!-- ══════════════════════════════════════════
+     SLIDE 17 — RESPUESTAS
+══════════════════════════════════════════ -->
+<div class="slide bg-default right" id="s17">
+  <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;height:100%;gap:28px;padding:0 20px">
+
+    <div style="text-align:center">
+      <div class="eyebrow" style="letter-spacing:.15em;margin-bottom:8px">Autoevaluación</div>
+      <h2 style="font-size:clamp(1.5rem,3.5vw,2.2rem);margin:0">Respuestas Correctas</h2>
+    </div>
+
+    <div style="display:flex;gap:18px;justify-content:center;width:100%;max-width:960px">
+
+      <!-- 1 → B -->
+      <div class="arc">
+        <div class="arc-n">Pregunta 1</div>
+        <div class="arc-circle" style="background:linear-gradient(135deg,#3b82f6,#8b5cf6)">B</div>
+        <div class="arc-ans">Entidad que percibe su entorno y actúa sobre él</div>
+      </div>
+
+      <!-- 2 → C -->
+      <div class="arc">
+        <div class="arc-n">Pregunta 2</div>
+        <div class="arc-circle" style="background:linear-gradient(135deg,#06b6d4,#10b981)">C</div>
+        <div class="arc-ans">El estado inicial</div>
+      </div>
+
+      <!-- 3 → C -->
+      <div class="arc">
+        <div class="arc-n">Pregunta 3</div>
+        <div class="arc-circle" style="background:linear-gradient(135deg,#06b6d4,#3b82f6)">C</div>
+        <div class="arc-ans">Sensores</div>
+      </div>
+
+      <!-- 4 → B -->
+      <div class="arc">
+        <div class="arc-n">Pregunta 4</div>
+        <div class="arc-circle" style="background:linear-gradient(135deg,#8b5cf6,#ec4899)">B</div>
+        <div class="arc-ans">Estático</div>
+      </div>
+
+      <!-- 5 → C -->
+      <div class="arc">
+        <div class="arc-n">Pregunta 5</div>
+        <div class="arc-circle" style="background:linear-gradient(135deg,#f59e0b,#ec4899)">C</div>
+        <div class="arc-ans">El éxito de sus acciones en el entorno</div>
+      </div>
+
+    </div>
+
+    <div style="background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.1);border-radius:12px;padding:12px 32px;font-size:1rem;color:var(--text2);letter-spacing:.04em">
+      Clave: &nbsp;<strong style="color:#e2e8f0;font-size:1.05rem">1 — B &nbsp;·&nbsp; 2 — C &nbsp;·&nbsp; 3 — C &nbsp;·&nbsp; 4 — B &nbsp;·&nbsp; 5 — C</strong>
+    </div>
+
+  </div>
+</div>
+
+</div><!-- end #pres -->
+
+<!-- ── NAVIGATION BAR ── -->
+<nav id="nav">
+  <button class="nbtn" id="prev" onclick="go(-1)" disabled>←</button>
+  <div id="dots"></div>
+  <span id="cnt">1 / 12</span>
+  <button class="nbtn" id="next" onclick="go(1)">→</button>
+</nav>
+
+<script>
+(function(){
+  // slide count is dynamic — derived from DOM
+  let cur = 0;
+  let transitioning = false;
+
+  function slides(){return document.querySelectorAll('#pres .slide')}
+
+  function setSlide(idx, dir){
+    if(transitioning) return;
+    const sl = slides();
+    if(idx < 0 || idx >= sl.length) return;
+    transitioning = true;
+
+    const incoming = sl[idx];
+    const outgoing = sl[cur];
+
+    // Position incoming off-screen
+    incoming.classList.remove('active','left','right');
+    incoming.classList.add(dir > 0 ? 'right' : 'left');
+
+    // Force reflow
+    void incoming.offsetWidth;
+
+    // Transition outgoing
+    outgoing.classList.remove('active');
+    outgoing.classList.add(dir > 0 ? 'left' : 'right');
+
+    // Transition incoming to center
+    incoming.classList.remove('right','left');
+    incoming.classList.add('active');
+
+    cur = idx;
+    updateUI();
+
+    setTimeout(()=>{ transitioning = false; }, 700);
+  }
+
+  window.go = function(dir){ setSlide(cur + dir, dir); }
+
+  function goTo(idx){
+    const dir = idx > cur ? 1 : -1;
+    setSlide(idx, dir);
+  }
+
+  function updateUI(){
+    const sl = slides();
+    // Progress
+    document.getElementById('prog').style.width = ((cur/(sl.length-1))*100)+'%';
+    // Counter
+    document.getElementById('cnt').textContent = (cur+1)+' / '+sl.length;
+    // Buttons
+    document.getElementById('prev').disabled = cur === 0;
+    document.getElementById('next').disabled = cur === sl.length-1;
+    // Dots
+    document.querySelectorAll('.dot').forEach((d,i)=>{
+      d.classList.toggle('active', i===cur);
+    });
+  }
+
+  // Build dots
+  const dotsEl = document.getElementById('dots');
+  slides().forEach((_,i)=>{
+    const d = document.createElement('button');
+    d.className = 'dot' + (i===0?' active':'');
+    d.onclick = ()=> goTo(i);
+    d.title = 'Slide '+(i+1);
+    dotsEl.appendChild(d);
+  });
+
+  // Keyboard
+  document.addEventListener('keydown', e => {
+    if(e.key==='ArrowRight'||e.key==='ArrowDown'||e.key===' ') go(1);
+    if(e.key==='ArrowLeft'||e.key==='ArrowUp') go(-1);
+    if(e.key==='f'||e.key==='F') {
+      if(!document.fullscreenElement) document.documentElement.requestFullscreen();
+      else document.exitFullscreen();
+    }
+    if(e.key==='Home') goTo(0);
+    if(e.key==='End') goTo(slides().length-1);
+  });
+
+  // Touch swipe
+  let tx=0;
+  document.addEventListener('touchstart',e=>{ tx=e.touches[0].clientX; },{passive:true});
+  document.addEventListener('touchend',e=>{
+    const dx = tx - e.changedTouches[0].clientX;
+    if(Math.abs(dx)>50) go(dx>0?1:-1);
+  },{passive:true});
+
+  // Init UI
+  updateUI();
+})();
+</script>
+<script>
+// Quiz option selection — works for both .sqopt (new) and .qopt (legacy)
+document.querySelectorAll('.sqopt, .qopt').forEach(function(opt){
+  opt.addEventListener('click', function(){
+    var cls = this.classList.contains('sqopt') ? 'sqopt' : 'qopt';
+    var q = this.dataset.q;
+    document.querySelectorAll('.' + cls + '[data-q="' + q + '"]').forEach(function(o){ o.classList.remove('selected'); });
+    this.classList.add('selected');
+  });
+});
+</script>
+</body>
+</html>

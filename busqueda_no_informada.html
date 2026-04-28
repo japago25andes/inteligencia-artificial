@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Búsqueda No Informada (Determinista)</title>
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: #111827;
+    color: #fff;
+    overflow: hidden;
+    height: 100vh;
+    width: 100vw;
+  }
+
+  /* ── Slideshow container ── */
+  .slideshow {
+    width: 100%;
+    height: 100vh;
+    position: relative;
+  }
+
+  .slide {
+    position: absolute;
+    inset: 0;
+    padding: 48px 60px 90px;
+    display: none;
+    flex-direction: column;
+    justify-content: flex-start;
+    opacity: 0;
+    transition: opacity 0.5s ease;
+    overflow-y: auto;
+    overflow-x: hidden;
+  }
+
+  .slide.active {
+    display: flex;
+    opacity: 1;
+  }
+
+  /* ── Slide backgrounds ── */
+  .slide-cover {
+    background: radial-gradient(ellipse at center, #3a0a0a 0%, #111827 70%);
+    align-items: center;
+    text-align: center;
+  }
+
+  .slide-content {
+    background: linear-gradient(135deg, #111827 60%, #1a1f2e 100%);
+  }
+
+  .slide-compare {
+    background: linear-gradient(160deg, #111827 50%, #1a1f2e 100%);
+  }
+
+  /* ── Typography ── */
+  .slide-cover h1 {
+    font-size: 2.8rem;
+    font-weight: 800;
+    color: #ff2222;
+    text-shadow: 0 0 30px #ff000088;
+    margin-bottom: 15px;
+    line-height: 1.2;
+  }
+
+  .slide-cover h2 {
+    font-size: 1.4rem;
+    color: #ff8888;
+    font-weight: 300;
+    margin-bottom: 30px;
+  }
+
+  .slide-cover .subtitle {
+    font-size: 1rem;
+    color: #cc5555;
+    border: 1px solid #cc3333;
+    display: inline-block;
+    padding: 8px 24px;
+    border-radius: 20px;
+    margin-top: 10px;
+  }
+
+  h2.slide-title {
+    font-size: 2rem;
+    font-weight: 700;
+    color: #ff2222;
+    border-bottom: 3px solid #cc0000;
+    padding-bottom: 12px;
+    margin-bottom: 28px;
+    text-shadow: 0 0 12px #ff000055;
+  }
+
+  h3.section-title {
+    font-size: 1.2rem;
+    color: #ff6666;
+    margin-bottom: 10px;
+    margin-top: 18px;
+    font-weight: 600;
+  }
+
+  p, li {
+    font-size: 1rem;
+    line-height: 1.7;
+    color: #e2e8f0;
+  }
+
+  ul { list-style: none; padding-left: 0; }
+
+  ul li::before {
+    content: "▶";
+    color: #ff2222;
+    margin-right: 10px;
+    font-size: 0.75rem;
+  }
+
+  /* ── Cards ── */
+  .card-grid {
+    display: grid;
+    gap: 16px;
+  }
+
+  .card-grid-2 { grid-template-columns: 1fr 1fr; }
+  .card-grid-3 { grid-template-columns: 1fr 1fr 1fr; }
+  .card-grid-4 { grid-template-columns: 1fr 1fr 1fr 1fr; }
+
+  .card {
+    background: rgba(255,80,80,0.1);
+    border: 1px solid rgba(220,80,80,0.35);
+    border-radius: 10px;
+    padding: 18px 20px;
+    transition: background 0.2s;
+  }
+
+  .card:hover { background: rgba(255,80,80,0.18); }
+
+  .card h4 {
+    color: #ff6666;
+    font-size: 0.95rem;
+    margin-bottom: 8px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+  }
+
+  .card p, .card li { font-size: 0.88rem; }
+
+  /* ── Pros / Cons ── */
+  .pro-con {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: 12px;
+  }
+
+  .pros {
+    background: rgba(0,180,0,0.12);
+    border: 1px solid rgba(0,180,0,0.35);
+    border-radius: 10px;
+    padding: 14px 18px;
+  }
+
+  .cons {
+    background: rgba(255,60,0,0.12);
+    border: 1px solid rgba(220,60,0,0.35);
+    border-radius: 10px;
+    padding: 14px 18px;
+  }
+
+  .pros h4 { color: #55ee55; margin-bottom: 8px; font-size: 0.9rem; }
+  .cons h4 { color: #ff7777; margin-bottom: 8px; font-size: 0.9rem; }
+  .pros li::before { color: #55ee55; content: "✔"; }
+  .cons li::before { color: #ff7777; content: "✘"; }
+
+  /* ── Code block ── */
+  .code-block {
+    background: #0a0d14;
+    border: 1px solid #aa0000;
+    border-radius: 8px;
+    padding: 16px 20px;
+    font-family: 'Consolas', 'Courier New', monospace;
+    font-size: 0.82rem;
+    color: #ffaaaa;
+    white-space: pre;
+    overflow-x: auto;
+    margin-top: 10px;
+    line-height: 1.6;
+  }
+
+  .code-block .kw  { color: #ff6666; font-weight: bold; }
+  .code-block .fn  { color: #ffaa55; }
+  .code-block .cm  { color: #cc8888; font-style: italic; }
+  .code-block .str { color: #ffdd77; }
+
+  /* ── SVG tree diagram ── */
+  .tree-wrap {
+    display: flex;
+    justify-content: center;
+    margin-top: 8px;
+  }
+
+  .tree-wrap svg text { font-family: 'Segoe UI', sans-serif; }
+
+  /* ── Comparison table ── */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 16px;
+    font-size: 0.88rem;
+  }
+
+  th {
+    background: #aa0000;
+    color: #fff;
+    padding: 10px 14px;
+    text-align: center;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+  }
+
+  td {
+    padding: 8px 14px;
+    text-align: center;
+    border-bottom: 1px solid #2d3748;
+    color: #e2e8f0;
+  }
+
+  tr:nth-child(even) td { background: rgba(255,255,255,0.04); }
+  tr:hover td { background: rgba(255,0,0,0.1); }
+
+  .tag {
+    display: inline-block;
+    padding: 2px 10px;
+    border-radius: 10px;
+    font-size: 0.75rem;
+    font-weight: 700;
+  }
+
+  .tag-green  { background: #005500; color: #66ff66; }
+  .tag-yellow { background: #443300; color: #ffee44; }
+  .tag-red    { background: #550000; color: #ff7777; }
+
+  /* ── Badge / stat chips ── */
+  .badge {
+    display: inline-block;
+    background: #aa0000;
+    color: #fff;
+    border-radius: 6px;
+    padding: 3px 12px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    margin-right: 6px;
+    margin-top: 4px;
+  }
+
+  /* ── Navigation ── */
+  .nav {
+    position: fixed;
+    bottom: 28px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: flex;
+    align-items: center;
+    gap: 18px;
+    z-index: 100;
+    background: rgba(10,14,26,0.92);
+    padding: 10px 24px;
+    border-radius: 30px;
+    border: 1px solid #334155;
+    backdrop-filter: blur(8px);
+  }
+
+  .nav button {
+    background: #cc0000;
+    color: #fff;
+    border: none;
+    border-radius: 8px;
+    padding: 8px 22px;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.1s;
+  }
+
+  .nav button:hover  { background: #ff1111; transform: scale(1.05); }
+  .nav button:active { transform: scale(0.97); }
+  .nav button:disabled { background: #1e2535; cursor: default; }
+
+  #slide-counter {
+    font-size: 0.85rem;
+    color: #ff6666;
+    min-width: 70px;
+    text-align: center;
+  }
+
+  /* ── Dots ── */
+  .dots {
+    position: fixed;
+    right: 22px;
+    top: 50%;
+    transform: translateY(-50%);
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    z-index: 100;
+  }
+
+  .dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+    background: #550000;
+    cursor: pointer;
+    transition: background 0.2s, transform 0.2s;
+  }
+
+  .dot.active { background: #ff2222; transform: scale(1.4); }
+  .dot:hover  { background: #ff5555; }
+
+  /* ── Progress bar ── */
+  .progress-bar {
+    position: fixed;
+    top: 0; left: 0;
+    height: 4px;
+    background: linear-gradient(90deg, #ff0000, #ff6600);
+    transition: width 0.4s ease;
+    z-index: 200;
+  }
+
+  /* ── Slide number label ── */
+  .slide-num {
+    position: fixed;
+    top: 16px;
+    right: 44px;
+    font-size: 0.75rem;
+    color: #cc6666;
+    z-index: 100;
+    font-weight: 600;
+  }
+
+  /* ── Two-column layout ── */
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    align-items: start;
+  }
+
+  /* ── Highlight box ── */
+  .highlight-box {
+    background: rgba(220,50,50,0.18);
+    border-left: 4px solid #ee3333;
+    border-radius: 0 8px 8px 0;
+    padding: 12px 18px;
+    margin: 10px 0;
+  }
+
+  .highlight-box p { color: #ffe0e0; font-size: 0.9rem; }
+
+  /* Responsive tweaks */
+  @media (max-width: 900px) {
+    .slide { padding: 24px 20px 90px; }
+    .card-grid-3, .card-grid-4 { grid-template-columns: 1fr 1fr; }
+    .card-grid-2 { grid-template-columns: 1fr; }
+    h2.slide-title { font-size: 1.5rem; }
+    .two-col { grid-template-columns: 1fr; }
+  }
+
+  /* Zoom/escala: evitar que el texto quede tapado por el nav */
+  @media (max-height: 600px) {
+    .slide { padding: 20px 40px 90px; }
+    h2.slide-title { font-size: 1.4rem; margin-bottom: 14px; }
+    p, li { font-size: 0.9rem; }
+  }
+</style>
+</head>
+<body>
+
+<!-- Progress bar -->
+<div class="progress-bar" id="progressBar"></div>
+<div class="slide-num" id="slideNum"></div>
+
+<!-- ════════════════════════════════════════
+     SLIDE 1 — PORTADA
+════════════════════════════════════════ -->
+<div class="slideshow">
+
+  <div class="slide slide-cover active" id="slide-1">
+    <svg width="120" height="120" viewBox="0 0 120 120" style="margin-bottom:20px">
+      <circle cx="60" cy="20" r="12" fill="#cc0000"/>
+      <circle cx="30" cy="60" r="10" fill="#990000"/>
+      <circle cx="90" cy="60" r="10" fill="#990000"/>
+      <circle cx="15" cy="95" r="9"  fill="#660000"/>
+      <circle cx="45" cy="95" r="9"  fill="#660000"/>
+      <circle cx="75" cy="95" r="9"  fill="#660000"/>
+      <circle cx="105" cy="95" r="9" fill="#660000"/>
+      <line x1="60" y1="32" x2="30" y2="50"  stroke="#ff2222" stroke-width="2"/>
+      <line x1="60" y1="32" x2="90" y2="50"  stroke="#ff2222" stroke-width="2"/>
+      <line x1="30" y1="70" x2="15" y2="86"  stroke="#cc0000" stroke-width="2"/>
+      <line x1="30" y1="70" x2="45" y2="86"  stroke="#cc0000" stroke-width="2"/>
+      <line x1="90" y1="70" x2="75" y2="86"  stroke="#cc0000" stroke-width="2"/>
+      <line x1="90" y1="70" x2="105" y2="86" stroke="#cc0000" stroke-width="2"/>
+    </svg>
+    <h1>Búsqueda No Informada</h1>
+    <h2>Estrategias Deterministas de Búsqueda en IA</h2>
+    <span class="subtitle">Inteligencia Artificial · Universidad Libre</span>
+    <p style="margin-top:40px; color:#bb7777; font-size:0.85rem;">Usa las flechas del teclado o los botones para navegar</p>
+  </div>
+
+  <!-- ════════════════════════════════════════
+       SLIDE 2 — ¿QUÉ ES?
+  ════════════════════════════════════════ -->
+  <div class="slide slide-content" id="slide-2">
+    <h2 class="slide-title">¿Qué es la Búsqueda No Informada?</h2>
+    <div class="two-col">
+      <div>
+        <p style="margin-bottom:14px;">Son algoritmos que exploran el espacio de estados <strong style="color:#ff8888">sin conocimiento adicional</strong> sobre el problema más allá de su definición. No tienen "intuición" sobre si están cerca o lejos de la solución.</p>
+        <div class="highlight-box">
+          <p><strong style="color:#ffaaaa">Analogía:</strong> Imagina buscar una llave perdida en una casa sin saber en qué habitación está. La búsqueda no informada revisa cuarto por cuarto siguiendo un orden fijo, sin intuición.</p>
+        </div>
+        <h3 class="section-title">¿Qué necesita el algoritmo?</h3>
+        <ul>
+          <li><strong style="color:#ff9999">Estado inicial:</strong> desde dónde comenzamos</li>
+          <li><strong style="color:#ff9999">Estado(s) meta:</strong> qué queremos encontrar</li>
+          <li><strong style="color:#ff9999">Operadores:</strong> cómo pasar de un estado a otro</li>
+          <li><strong style="color:#ff9999">Función de costo:</strong> qué tan caro es cada paso (opcional)</li>
+        </ul>
+      </div>
+      <div>
+        <h3 class="section-title">Criterios para evaluarlos</h3>
+        <div class="card-grid card-grid-2" style="margin-top:6px">
+          <div class="card">
+            <h4>Completitud</h4>
+            <p>¿Siempre encuentra una solución si existe alguna?</p>
+          </div>
+          <div class="card">
+            <h4>Optimalidad</h4>
+            <p>¿Encuentra el camino de menor costo entre todas las soluciones?</p>
+          </div>
+          <div class="card">
+            <h4>Complejidad Tiempo</h4>
+            <p>¿Cuántos nodos genera y evalúa antes de encontrar la solución?</p>
+          </div>
+          <div class="card">
+            <h4>Complejidad Espacio</h4>
+            <p>¿Cuántos nodos necesita guardar en memoria a la vez?</p>
+          </div>
+        </div>
+        <div class="highlight-box" style="margin-top:14px">
+          <p><strong style="color:#ff8888">b</strong> = nº de hijos por nodo (ramificación) &nbsp;·&nbsp;
+             <strong style="color:#ff8888">d</strong> = profundidad donde está la solución &nbsp;·&nbsp;
+             <strong style="color:#ff8888">m</strong> = profundidad máxima posible del árbol</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════
+       SLIDE 3 — DFS
+  ════════════════════════════════════════ -->
+  <div class="slide slide-content" id="slide-3">
+    <h2 class="slide-title">Búsqueda en Profundidad (DFS)</h2>
+    <div class="two-col">
+      <div>
+        <h3 class="section-title">¿Cómo funciona?</h3>
+        <p>Elige siempre el nodo más <strong style="color:#ff8888">profundo</strong> disponible. Va hasta el fondo de cada rama antes de retroceder (<em>backtracking</em>). Internamente usa una <strong style="color:#ff8888">pila (LIFO)</strong>: lo último que entra es lo primero que sale.</p>
+
+        <h3 class="section-title">Paso a paso</h3>
+        <ul style="display:flex;flex-direction:column;gap:5px">
+          <li><strong style="color:#ff9999">①</strong> Agrega el nodo inicial a la pila.</li>
+          <li><strong style="color:#ff9999">②</strong> Saca el nodo del tope de la pila.</li>
+          <li><strong style="color:#ff9999">③</strong> Si es la meta → ¡solución encontrada!</li>
+          <li><strong style="color:#ff9999">④</strong> Si no, agrega sus hijos a la pila.</li>
+          <li><strong style="color:#ff9999">⑤</strong> Repite desde ② hasta vaciar la pila.</li>
+        </ul>
+
+        <div class="highlight-box" style="margin-top:10px">
+          <p><strong style="color:#ff9999">Ejemplo real:</strong> Resolver un laberinto tocando siempre la pared derecha. Avanzas hasta el fondo; si llegas a un callejón sin salida, retrocedes y pruebas otro camino.</p>
+        </div>
+
+        <h3 class="section-title">Pseudocódigo</h3>
+        <div class="code-block"><span class="fn">DFS</span>(problema):
+  pila ← [estado_inicial]
+  visitados ← {}
+  <span class="kw">mientras</span> pila no vacía:
+    nodo ← pila.<span class="fn">pop</span>()        <span class="cm">// toma el último</span>
+    <span class="kw">si</span> nodo es META:
+      <span class="kw">retornar</span> solución
+    <span class="kw">si</span> nodo ∉ visitados:
+      visitados.<span class="fn">agregar</span>(nodo)
+      <span class="kw">para cada</span> hijo <span class="kw">de</span> nodo:
+        pila.<span class="fn">push</span>(hijo)   <span class="cm">// inserta al tope</span></div>
+
+        <div class="pro-con" style="margin-top:10px">
+          <div class="pros">
+            <h4>✔ Ventajas</h4>
+            <ul>
+              <li>Muy poco uso de memoria: O(b·m)</li>
+              <li>Rápido si la solución está profunda</li>
+              <li>Natural para resolver puzzles y laberintos</li>
+            </ul>
+          </div>
+          <div class="cons">
+            <h4>✘ Limitaciones</h4>
+            <ul>
+              <li>No garantiza la solución más corta</li>
+              <li>Puede entrar en ciclos infinitos</li>
+              <li>Incompleto en espacios de búsqueda infinitos</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div>
+        <h3 class="section-title">Árbol de exploración</h3>
+        <div class="tree-wrap">
+          <svg width="320" height="240" viewBox="0 0 320 240">
+            <!-- Edges -->
+            <line x1="160" y1="30" x2="80"  y2="90"  stroke="#440000" stroke-width="2"/>
+            <line x1="160" y1="30" x2="240" y2="90"  stroke="#440000" stroke-width="2"/>
+            <line x1="80"  y1="90" x2="40"  y2="150" stroke="#440000" stroke-width="2"/>
+            <line x1="80"  y1="90" x2="120" y2="150" stroke="#440000" stroke-width="2"/>
+            <line x1="240" y1="90" x2="200" y2="150" stroke="#440000" stroke-width="2"/>
+            <line x1="240" y1="90" x2="280" y2="150" stroke="#440000" stroke-width="2"/>
+            <line x1="40"  y1="150" x2="20" y2="210" stroke="#440000" stroke-width="2"/>
+            <line x1="40"  y1="150" x2="60" y2="210" stroke="#440000" stroke-width="2"/>
+            <!-- DFS path highlight -->
+            <line x1="160" y1="30" x2="80"  y2="90"  stroke="#ff2222" stroke-width="3"/>
+            <line x1="80"  y1="90" x2="40"  y2="150" stroke="#ff2222" stroke-width="3"/>
+            <line x1="40"  y1="150" x2="20" y2="210" stroke="#ff2222" stroke-width="3"/>
+            <!-- Nodes -->
+            <circle cx="160" cy="30"  r="18" fill="#880000" stroke="#ff2222" stroke-width="2"/>
+            <circle cx="80"  cy="90"  r="15" fill="#880000" stroke="#ff2222" stroke-width="2"/>
+            <circle cx="240" cy="90"  r="15" fill="#330000" stroke="#550000" stroke-width="2"/>
+            <circle cx="40"  cy="150" r="14" fill="#880000" stroke="#ff2222" stroke-width="2"/>
+            <circle cx="120" cy="150" r="14" fill="#330000" stroke="#550000" stroke-width="2"/>
+            <circle cx="200" cy="150" r="14" fill="#330000" stroke="#550000" stroke-width="2"/>
+            <circle cx="280" cy="150" r="14" fill="#330000" stroke="#550000" stroke-width="2"/>
+            <circle cx="20"  cy="210" r="13" fill="#880000" stroke="#ff4444" stroke-width="2"/>
+            <circle cx="60"  cy="210" r="13" fill="#330000" stroke="#550000" stroke-width="2"/>
+            <!-- Labels -->
+            <text x="160" y="35"  text-anchor="middle" fill="#fff" font-size="12" font-weight="bold">A</text>
+            <text x="80"  y="95"  text-anchor="middle" fill="#fff" font-size="12">B</text>
+            <text x="240" y="95"  text-anchor="middle" fill="#bbb" font-size="12">C</text>
+            <text x="40"  y="155" text-anchor="middle" fill="#fff" font-size="12">D</text>
+            <text x="120" y="155" text-anchor="middle" fill="#bbb" font-size="12">E</text>
+            <text x="200" y="155" text-anchor="middle" fill="#bbb" font-size="12">F</text>
+            <text x="280" y="155" text-anchor="middle" fill="#bbb" font-size="12">G</text>
+            <text x="20"  y="215" text-anchor="middle" fill="#fff" font-size="11">H</text>
+            <text x="60"  y="215" text-anchor="middle" fill="#bbb" font-size="11">I</text>
+            <!-- Order labels -->
+            <text x="185" y="25"  fill="#ff6666" font-size="10">①</text>
+            <text x="98"  y="82"  fill="#ff6666" font-size="10">②</text>
+            <text x="55"  y="142" fill="#ff6666" font-size="10">③</text>
+            <text x="33"  y="202" fill="#ff6666" font-size="10">④</text>
+            <text style="font-style:italic" x="80" y="234" fill="#ff8888" font-size="10" text-anchor="middle">Rojo = orden DFS</text>
+          </svg>
+        </div>
+        <div class="card" style="margin-top:8px">
+          <h4>Complejidad</h4>
+          <p>Tiempo: <span class="badge">O(b<sup>m</sup>)</span>&nbsp; Espacio: <span class="badge">O(bm)</span></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════
+       SLIDE 4 — BFS
+  ════════════════════════════════════════ -->
+  <div class="slide slide-content" id="slide-4">
+    <h2 class="slide-title">Búsqueda en Amplitud (BFS)</h2>
+    <div class="two-col">
+      <div>
+        <h3 class="section-title">¿Cómo funciona?</h3>
+        <p>Explora todos los nodos del <strong style="color:#ff8888">nivel actual</strong> antes de bajar al siguiente. Usa una <strong style="color:#ff8888">cola (FIFO)</strong>: lo primero que entra es lo primero que sale. Garantiza encontrar el camino con <strong style="color:#ff8888">menos pasos</strong>.</p>
+
+        <h3 class="section-title">Paso a paso</h3>
+        <ul style="display:flex;flex-direction:column;gap:5px">
+          <li><strong style="color:#ff9999">①</strong> Agrega el nodo inicial a la cola.</li>
+          <li><strong style="color:#ff9999">②</strong> Saca el primer nodo de la cola.</li>
+          <li><strong style="color:#ff9999">③</strong> Si es la meta → ¡solución encontrada!</li>
+          <li><strong style="color:#ff9999">④</strong> Si no, agrega sus hijos no visitados al final de la cola.</li>
+          <li><strong style="color:#ff9999">⑤</strong> Repite: primero terminas el nivel actual, luego el siguiente.</li>
+        </ul>
+
+        <div class="highlight-box" style="margin-top:10px">
+          <p><strong style="color:#ff9999">Ejemplo real:</strong> Encontrar el amigo más cercano en una red social. Primero revisas tus amigos directos (nivel 1), luego amigos de amigos (nivel 2), y así hasta encontrar a la persona.</p>
+        </div>
+
+        <h3 class="section-title">Pseudocódigo</h3>
+        <div class="code-block"><span class="fn">BFS</span>(problema):
+  cola ← [estado_inicial]
+  visitados ← {estado_inicial}
+  <span class="kw">mientras</span> cola no vacía:
+    nodo ← cola.<span class="fn">dequeue</span>()    <span class="cm">// toma el primero</span>
+    <span class="kw">si</span> nodo es META:
+      <span class="kw">retornar</span> solución
+    <span class="kw">para cada</span> hijo <span class="kw">de</span> nodo:
+      <span class="kw">si</span> hijo ∉ visitados:
+        visitados.<span class="fn">agregar</span>(hijo)
+        cola.<span class="fn">enqueue</span>(hijo) <span class="cm">// agrega al final</span></div>
+
+        <div class="pro-con" style="margin-top:10px">
+          <div class="pros">
+            <h4>✔ Ventajas</h4>
+            <ul>
+              <li>Completo: siempre encuentra solución si existe</li>
+              <li>Óptimo cuando todos los pasos tienen el mismo costo</li>
+              <li>Garantiza el camino con menos pasos</li>
+            </ul>
+          </div>
+          <div class="cons">
+            <h4>✘ Limitaciones</h4>
+            <ul>
+              <li>Consume mucha memoria: guarda todo un nivel en cola</li>
+              <li>Ineficiente si la solución está muy profunda</li>
+              <li>No es óptimo si los costos son distintos</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+      <div>
+        <h3 class="section-title">Exploración por niveles</h3>
+        <div class="tree-wrap">
+          <svg width="320" height="240" viewBox="0 0 320 240">
+            <!-- Edges -->
+            <line x1="160" y1="30" x2="80"  y2="90"  stroke="#440000" stroke-width="2"/>
+            <line x1="160" y1="30" x2="240" y2="90"  stroke="#440000" stroke-width="2"/>
+            <line x1="80"  y1="90" x2="40"  y2="150" stroke="#440000" stroke-width="2"/>
+            <line x1="80"  y1="90" x2="120" y2="150" stroke="#440000" stroke-width="2"/>
+            <line x1="240" y1="90" x2="200" y2="150" stroke="#440000" stroke-width="2"/>
+            <line x1="240" y1="90" x2="280" y2="150" stroke="#440000" stroke-width="2"/>
+            <!-- Level bands -->
+            <rect x="5" y="12"  width="310" height="36" rx="6" fill="#220000" opacity="0.4"/>
+            <rect x="5" y="73"  width="310" height="36" rx="6" fill="#330000" opacity="0.4"/>
+            <rect x="5" y="133" width="310" height="36" rx="6" fill="#440000" opacity="0.4"/>
+            <text x="10" y="28"  fill="#ff4444" font-size="10">Nivel 0</text>
+            <text x="10" y="88"  fill="#ff4444" font-size="10">Nivel 1</text>
+            <text x="10" y="148" fill="#ff4444" font-size="10">Nivel 2</text>
+            <!-- Nodes colored by level -->
+            <circle cx="160" cy="30"  r="18" fill="#880000" stroke="#ff2222" stroke-width="2"/>
+            <circle cx="80"  cy="90"  r="15" fill="#660000" stroke="#ff4444" stroke-width="2"/>
+            <circle cx="240" cy="90"  r="15" fill="#660000" stroke="#ff4444" stroke-width="2"/>
+            <circle cx="40"  cy="150" r="14" fill="#440000" stroke="#ff6666" stroke-width="2"/>
+            <circle cx="120" cy="150" r="14" fill="#440000" stroke="#ff6666" stroke-width="2"/>
+            <circle cx="200" cy="150" r="14" fill="#440000" stroke="#ff6666" stroke-width="2"/>
+            <circle cx="280" cy="150" r="14" fill="#440000" stroke="#ff6666" stroke-width="2"/>
+            <!-- Labels -->
+            <text x="160" y="35"  text-anchor="middle" fill="#fff" font-size="12" font-weight="bold">A</text>
+            <text x="80"  y="95"  text-anchor="middle" fill="#fff" font-size="12">B</text>
+            <text x="240" y="95"  text-anchor="middle" fill="#fff" font-size="12">C</text>
+            <text x="40"  y="155" text-anchor="middle" fill="#ccc" font-size="12">D</text>
+            <text x="120" y="155" text-anchor="middle" fill="#ccc" font-size="12">E</text>
+            <text x="200" y="155" text-anchor="middle" fill="#ccc" font-size="12">F</text>
+            <text x="280" y="155" text-anchor="middle" fill="#ccc" font-size="12">G</text>
+            <!-- Order -->
+            <text x="183" y="20"  fill="#ffaa44" font-size="10">①</text>
+            <text x="98"  y="80"  fill="#ffaa44" font-size="10">②</text>
+            <text x="258" y="80"  fill="#ffaa44" font-size="10">③</text>
+            <text x="55"  y="140" fill="#ffaa44" font-size="10">④</text>
+            <text x="135" y="140" fill="#ffaa44" font-size="10">⑤</text>
+            <text x="215" y="140" fill="#ffaa44" font-size="10">⑥</text>
+            <text x="295" y="140" fill="#ffaa44" font-size="10">⑦</text>
+            <text x="160" y="220" fill="#ff8888" font-size="10" text-anchor="middle" font-style="italic">Explora nivel por nivel</text>
+          </svg>
+        </div>
+        <div class="card" style="margin-top:8px">
+          <h4>Complejidad</h4>
+          <p>Tiempo: <span class="badge">O(b<sup>d</sup>)</span>&nbsp; Espacio: <span class="badge">O(b<sup>d</sup>)</span></p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════
+       SLIDE 5 — COSTO UNIFORME
+  ════════════════════════════════════════ -->
+  <div class="slide slide-content" id="slide-5">
+    <h2 class="slide-title">Búsqueda de Costo Uniforme (UCS)</h2>
+    <div class="two-col">
+      <div>
+        <h3 class="section-title">¿Cómo funciona?</h3>
+        <p>En el mundo real, los caminos no tienen el mismo costo. UCS expande siempre el nodo con el <strong style="color:#ff8888">menor costo acumulado g(n)</strong> desde el inicio, usando una <strong style="color:#ff8888">cola de prioridad</strong>. Es como BFS, pero con costos distintos entre arcos.</p>
+
+        <h3 class="section-title">Paso a paso</h3>
+        <ul style="display:flex;flex-direction:column;gap:5px">
+          <li><strong style="color:#ff9999">①</strong> Agrega el inicio con costo 0 a la cola de prioridad.</li>
+          <li><strong style="color:#ff9999">②</strong> Extrae el nodo con menor costo acumulado g(n).</li>
+          <li><strong style="color:#ff9999">③</strong> Si es la meta → ¡camino óptimo encontrado!</li>
+          <li><strong style="color:#ff9999">④</strong> Para cada vecino, calcula g(hijo) = g(actual) + costo_arco.</li>
+          <li><strong style="color:#ff9999">⑤</strong> Inserta el hijo con su nuevo costo. Repite desde ②.</li>
+        </ul>
+
+        <div class="highlight-box" style="margin-top:10px">
+          <p><strong style="color:#ff9999">Ejemplo real:</strong> GPS calculando la ruta más barata en peajes. No importa cuántas autopistas hay, sino cuál combinación tiene el menor costo total de peajes.</p>
+        </div>
+
+        <div class="highlight-box">
+          <p><strong style="color:#ffaaaa">Relación con BFS:</strong> Si todos los costos de arco son iguales (por ej. 1), UCS se comporta exactamente igual que BFS. BFS es un caso especial de UCS.</p>
+        </div>
+
+        <h3 class="section-title">Pseudocódigo</h3>
+        <div class="code-block"><span class="fn">UCS</span>(problema):
+  frontera ← ColaPrioridad()
+  frontera.<span class="fn">insertar</span>(inicio, g=<span class="str">0</span>)
+  explorados ← {}
+  <span class="kw">mientras</span> frontera no vacía:
+    nodo, g ← frontera.<span class="fn">extraer_min</span>() <span class="cm">// menor g</span>
+    <span class="kw">si</span> nodo es META: <span class="kw">retornar</span> g
+    <span class="kw">si</span> nodo ∉ explorados:
+      explorados.<span class="fn">agregar</span>(nodo)
+      <span class="kw">para cada</span> hijo, arco:
+        <span class="cm">// acumular costo del camino</span>
+        frontera.<span class="fn">insertar</span>(hijo, g + arco)</div>
+      </div>
+      <div>
+        <h3 class="section-title">Ejemplo con costos</h3>
+        <div class="tree-wrap">
+          <svg width="320" height="230" viewBox="0 0 320 230">
+            <!-- Edges with costs -->
+            <line x1="160" y1="30" x2="80"  y2="100" stroke="#ff2222" stroke-width="3"/>
+            <line x1="160" y1="30" x2="240" y2="100" stroke="#550000" stroke-width="2"/>
+            <line x1="80"  y1="100" x2="50" y2="175" stroke="#550000" stroke-width="2"/>
+            <line x1="80"  y1="100" x2="130" y2="175" stroke="#ff2222" stroke-width="3"/>
+            <line x1="240" y1="100" x2="200" y2="175" stroke="#550000" stroke-width="2"/>
+            <line x1="240" y1="100" x2="275" y2="175" stroke="#550000" stroke-width="2"/>
+            <!-- Cost labels on edges -->
+            <text x="112" y="62"  fill="#ffcc44" font-size="11" font-weight="bold">4</text>
+            <text x="200" y="62"  fill="#ffcc44" font-size="11" font-weight="bold">3</text>
+            <text x="55"  y="142" fill="#ffcc44" font-size="11" font-weight="bold">6</text>
+            <text x="108" y="138" fill="#ff4444" font-size="12" font-weight="bold">2</text>
+            <text x="212" y="142" fill="#ffcc44" font-size="11" font-weight="bold">5</text>
+            <text x="256" y="142" fill="#ffcc44" font-size="11" font-weight="bold">7</text>
+            <!-- Nodes -->
+            <circle cx="160" cy="30"  r="18" fill="#880000" stroke="#ff2222" stroke-width="2"/>
+            <circle cx="80"  cy="100" r="15" fill="#660000" stroke="#ff4444" stroke-width="2"/>
+            <circle cx="240" cy="100" r="15" fill="#440000" stroke="#660000" stroke-width="2"/>
+            <circle cx="50"  cy="175" r="14" fill="#330000" stroke="#550000" stroke-width="2"/>
+            <circle cx="130" cy="175" r="14" fill="#aa0000" stroke="#ff2222" stroke-width="2"/>
+            <circle cx="200" cy="175" r="14" fill="#330000" stroke="#550000" stroke-width="2"/>
+            <circle cx="275" cy="175" r="14" fill="#330000" stroke="#550000" stroke-width="2"/>
+            <!-- Labels -->
+            <text x="160" y="35"  text-anchor="middle" fill="#fff" font-size="12" font-weight="bold">S</text>
+            <text x="80"  y="105" text-anchor="middle" fill="#fff" font-size="12">A</text>
+            <text x="240" y="105" text-anchor="middle" fill="#ccc" font-size="12">B</text>
+            <text x="50"  y="180" text-anchor="middle" fill="#bbb" font-size="11">C</text>
+            <text x="130" y="180" text-anchor="middle" fill="#fff" font-size="11">G</text>
+            <text x="200" y="180" text-anchor="middle" fill="#bbb" font-size="11">D</text>
+            <text x="275" y="180" text-anchor="middle" fill="#bbb" font-size="11">E</text>
+            <!-- g(n) labels -->
+            <text x="160" y="12"  text-anchor="middle" fill="#ff8888" font-size="9">g=0</text>
+            <text x="80"  y="83"  text-anchor="middle" fill="#ff8888" font-size="9">g=4</text>
+            <text x="240" y="83"  text-anchor="middle" fill="#cc9999" font-size="9">g=3</text>
+            <text x="130" y="158" text-anchor="middle" fill="#ff4444" font-size="9">g=6 ✓</text>
+            <!-- Legend -->
+            <text x="160" y="218" text-anchor="middle" fill="#ff8888" font-size="10" font-style="italic">Camino óptimo: S→A→G  costo=6</text>
+          </svg>
+        </div>
+        <div class="pro-con" style="margin-top:4px">
+          <div class="pros">
+            <h4>✔ Ventajas</h4>
+            <ul>
+              <li>Óptimo: siempre encuentra el camino de menor costo</li>
+              <li>Completo cuando los costos son positivos (&gt; 0)</li>
+              <li>Funciona con costos de arco variables</li>
+            </ul>
+          </div>
+          <div class="cons">
+            <h4>✘ Limitaciones</h4>
+            <ul>
+              <li>Explora en "círculos de costo creciente"</li>
+              <li>Puede ser lento: no considera la dirección de la meta</li>
+              <li>Falla si hay costos negativos o igual a cero</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════
+       SLIDE 6 — BÚSQUEDA BIDIRECCIONAL
+  ════════════════════════════════════════ -->
+  <div class="slide slide-content" id="slide-6">
+    <h2 class="slide-title">Búsqueda Bidireccional</h2>
+    <div class="two-col">
+      <div>
+        <h3 class="section-title">¿Cómo funciona?</h3>
+        <p>En vez de buscar desde el inicio hasta la meta, lanza <strong style="color:#ff8888">dos búsquedas al mismo tiempo</strong>: una hacia adelante desde el inicio, y otra hacia atrás desde la meta. Cuando sus fronteras se tocan, el camino está completo.</p>
+
+        <h3 class="section-title">Paso a paso</h3>
+        <ul style="display:flex;flex-direction:column;gap:5px">
+          <li><strong style="color:#ff9999">①</strong> Búsqueda A parte del nodo inicial.</li>
+          <li><strong style="color:#ff9999">②</strong> Búsqueda B parte del nodo meta (en reversa).</li>
+          <li><strong style="color:#ff9999">③</strong> Ambas expanden la frontera más pequeña primero.</li>
+          <li><strong style="color:#ff9999">④</strong> Se detecta que un nodo generado por A ya lo exploró B.</li>
+          <li><strong style="color:#ff9999">⑤</strong> Se unen los dos caminos parciales → solución completa.</li>
+        </ul>
+
+        <div class="highlight-box" style="margin-top:10px">
+          <p><strong style="color:#ff9999">Ejemplo real:</strong> Dos personas que quieren encontrarse caminando. En lugar de que una espere, ambas caminan hacia el otro. Se encuentran a mitad de camino y recorren la mitad de la distancia total.</p>
+        </div>
+
+        <div class="highlight-box">
+          <p><strong style="color:#ffaaaa">¿Por qué es más eficiente?</strong> Si b=10 y d=6, BFS explora ~10⁶ = 1.000.000 nodos. Bidireccional explora solo ~2×10³ = 2.000 nodos. ¡500 veces menos!</p>
+        </div>
+
+        <h3 class="section-title">Pseudocódigo simplificado</h3>
+        <div class="code-block"><span class="fn">BiDir</span>(inicio, meta):
+  frontera_F ← {inicio}   <span class="cm">// hacia adelante</span>
+  frontera_B ← {meta}     <span class="cm">// hacia atrás</span>
+  <span class="kw">mientras</span> ambas no vacías:
+    <span class="cm">// expandir la frontera más pequeña</span>
+    <span class="kw">si</span> |frontera_F| ≤ |frontera_B|:
+      expandir(frontera_F)
+    <span class="kw">sino</span>:
+      expandir(frontera_B)
+    <span class="kw">si</span> frontera_F ∩ frontera_B ≠ ∅:
+      <span class="kw">retornar</span> unir_caminos()</div>
+
+        <div class="card" style="margin-top:12px">
+          <h4>Complejidad</h4>
+          <p>Tiempo: <span class="badge">O(b<sup>d/2</sup>)</span>&nbsp; Espacio: <span class="badge">O(b<sup>d/2</sup>)</span><br>
+          <span style="font-size:0.82rem; color:#ffbbbb">Reducción exponencial comparado con BFS simple</span></p>
+        </div>
+      </div>
+      <div>
+        <h3 class="section-title">Visualización</h3>
+        <div class="tree-wrap">
+          <svg width="320" height="240" viewBox="0 0 320 240">
+            <!-- Forward search (left side, red) -->
+            <circle cx="50"  cy="120" r="18" fill="#880000" stroke="#ff2222" stroke-width="2"/>
+            <text x="50" y="125" text-anchor="middle" fill="#fff" font-size="12" font-weight="bold">S</text>
+            <circle cx="110" cy="80"  r="14" fill="#660000" stroke="#ff4444" stroke-width="2"/>
+            <circle cx="110" cy="160" r="14" fill="#660000" stroke="#ff4444" stroke-width="2"/>
+            <line x1="68" y1="110" x2="96"  y2="87"  stroke="#ff2222" stroke-width="2"/>
+            <line x1="68" y1="130" x2="96"  y2="153" stroke="#ff2222" stroke-width="2"/>
+            <text x="110" y="85"  text-anchor="middle" fill="#fff" font-size="11">A</text>
+            <text x="110" y="165" text-anchor="middle" fill="#fff" font-size="11">B</text>
+
+            <!-- Backward search (right side, orange) -->
+            <circle cx="270" cy="120" r="18" fill="#884400" stroke="#ff8800" stroke-width="2"/>
+            <text x="270" y="125" text-anchor="middle" fill="#fff" font-size="12" font-weight="bold">G</text>
+            <circle cx="210" cy="80"  r="14" fill="#553300" stroke="#ff8844" stroke-width="2"/>
+            <circle cx="210" cy="160" r="14" fill="#553300" stroke="#ff8844" stroke-width="2"/>
+            <line x1="252" y1="110" x2="224" y2="87"  stroke="#ff8800" stroke-width="2"/>
+            <line x1="252" y1="130" x2="224" y2="153" stroke="#ff8800" stroke-width="2"/>
+            <text x="210" y="85"  text-anchor="middle" fill="#fff" font-size="11">D</text>
+            <text x="210" y="165" text-anchor="middle" fill="#fff" font-size="11">E</text>
+
+            <!-- Meeting node -->
+            <circle cx="160" cy="120" r="16" fill="#553300" stroke="#ffcc00" stroke-width="3"/>
+            <text x="160" y="125" text-anchor="middle" fill="#fff" font-size="12" font-weight="bold">C</text>
+            <line x1="124" y1="80"  x2="144" y2="112" stroke="#ff5555" stroke-width="2" stroke-dasharray="4"/>
+            <line x1="124" y1="160" x2="144" y2="128" stroke="#ff5555" stroke-width="2" stroke-dasharray="4"/>
+            <line x1="196" y1="80"  x2="176" y2="112" stroke="#ff9944" stroke-width="2" stroke-dasharray="4"/>
+            <line x1="196" y1="160" x2="176" y2="128" stroke="#ff9944" stroke-width="2" stroke-dasharray="4"/>
+
+            <!-- Labels -->
+            <text x="30"  y="48" fill="#ff4444" font-size="10">Búsqueda</text>
+            <text x="30"  y="60" fill="#ff4444" font-size="10">hacia adelante →</text>
+            <text x="195" y="48" fill="#ff8844" font-size="10">← Búsqueda</text>
+            <text x="200" y="60" fill="#ff8844" font-size="10">hacia atrás</text>
+            <text x="160" y="150" text-anchor="middle" fill="#ffcc00" font-size="10">¡Encuentro!</text>
+            <text x="160" y="228" text-anchor="middle" fill="#ff8888" font-size="10" font-style="italic">Reducción exponencial del espacio explorado</text>
+          </svg>
+        </div>
+        <div class="pro-con" style="margin-top:4px">
+          <div class="pros">
+            <h4>✔ Ventajas</h4>
+            <ul>
+              <li>Reduce drásticamente los nodos explorados</li>
+              <li>Eficiente en grafos grandes y bien definidos</li>
+              <li>Óptimo si usa BFS/UCS en cada dirección</li>
+            </ul>
+          </div>
+          <div class="cons">
+            <h4>✘ Limitaciones</h4>
+            <ul>
+              <li>Requiere conocer el estado meta exactamente</li>
+              <li>Difícil con múltiples metas posibles</li>
+              <li>Detectar el punto de encuentro es costoso</li>
+            </ul>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════
+       SLIDE 7 — COMPARACIÓN
+  ════════════════════════════════════════ -->
+  <div class="slide slide-compare" id="slide-7">
+    <h2 class="slide-title">Comparación de Algoritmos</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Algoritmo</th>
+          <th>Completo</th>
+          <th>Óptimo</th>
+          <th>Tiempo</th>
+          <th>Espacio</th>
+          <th>Estructura</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong style="color:#ff4444">DFS</strong></td>
+          <td><span class="tag tag-yellow">Solo en grafos finitos</span></td>
+          <td><span class="tag tag-red">No</span></td>
+          <td>O(b<sup>m</sup>)</td>
+          <td><span class="tag tag-green">O(bm)</span></td>
+          <td>Pila (LIFO)</td>
+        </tr>
+        <tr>
+          <td><strong style="color:#ff4444">BFS</strong></td>
+          <td><span class="tag tag-green">Sí</span></td>
+          <td><span class="tag tag-yellow">Solo con costos iguales</span></td>
+          <td>O(b<sup>d</sup>)</td>
+          <td><span class="tag tag-red">O(b<sup>d</sup>)</span></td>
+          <td>Cola (FIFO)</td>
+        </tr>
+        <tr>
+          <td><strong style="color:#ff4444">UCS</strong></td>
+          <td><span class="tag tag-green">Sí (costos &gt; 0)</span></td>
+          <td><span class="tag tag-green">Sí</span></td>
+          <td>O(b<sup>1+⌊C*/ε⌋</sup>)</td>
+          <td><span class="tag tag-red">O(b<sup>1+⌊C*/ε⌋</sup>)</span></td>
+          <td>Cola de prioridad</td>
+        </tr>
+        <tr>
+          <td><strong style="color:#ff4444">Bidireccional</strong></td>
+          <td><span class="tag tag-green">Sí</span></td>
+          <td><span class="tag tag-yellow">Con BFS/UCS interno</span></td>
+          <td>O(b<sup>d/2</sup>)</td>
+          <td><span class="tag tag-yellow">O(b<sup>d/2</sup>)</span></td>
+          <td>2 colas / pilas</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3 class="section-title" style="margin-top:22px">¿Cuándo usar cada uno?</h3>
+    <div class="card-grid card-grid-4" style="margin-top:8px">
+      <div class="card">
+        <h4>DFS</h4>
+        <p>Memoria limitada, soluciones profundas, backtracking</p>
+      </div>
+      <div class="card">
+        <h4>BFS</h4>
+        <p>Solución más superficial, costos iguales, grafos pequeños</p>
+      </div>
+      <div class="card">
+        <h4>UCS</h4>
+        <p>Costos de arco variables, necesidad de óptimo garantizado</p>
+      </div>
+      <div class="card">
+        <h4>Bidireccional</h4>
+        <p>Meta única y bien definida, grafos grandes, b y d grandes</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════
+       SLIDE 8 — VENTAJAS Y LIMITACIONES
+  ════════════════════════════════════════ -->
+  <div class="slide slide-content" id="slide-8">
+    <h2 class="slide-title">Ventajas y Limitaciones Generales</h2>
+    <div class="two-col">
+      <div>
+        <div class="pros" style="padding:20px; border-radius:10px">
+          <h4 style="font-size:1rem; margin-bottom:12px;">✔ VENTAJAS</h4>
+          <ul style="display:flex; flex-direction:column; gap:8px">
+            <li>Son simples de implementar y de entender conceptualmente</li>
+            <li>No requieren ningún conocimiento adicional del dominio del problema</li>
+            <li>Ofrecen garantías teóricas (completitud y/u optimalidad) según el caso</li>
+            <li>Son universales: funcionan con cualquier problema modelable como grafo de estados</li>
+            <li>Sirven de base para algoritmos más avanzados como A*, IDA*, IDDFS, etc.</li>
+            <li>Son deterministas: dado el mismo estado inicial, producen siempre el mismo resultado</li>
+          </ul>
+        </div>
+      </div>
+      <div>
+        <div class="cons" style="padding:20px; border-radius:10px">
+          <h4 style="font-size:1rem; margin-bottom:12px;">✘ LIMITACIONES</h4>
+          <ul style="display:flex; flex-direction:column; gap:8px">
+            <li>Ineficientes en espacios de búsqueda grandes: la exploración explota exponencialmente</li>
+            <li>No aprovechan ningún conocimiento del problema para guiar la búsqueda</li>
+            <li>BFS y UCS pueden agotar la memoria al guardar grandes fronteras</li>
+            <li>DFS puede quedar atrapado en ramas infinitas y no encontrar solución</li>
+            <li>Bidireccional exige conocer el estado meta con precisión</li>
+            <li>En problemas de la vida real con millones de estados, son impracticables sin heurísticas</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+    <div class="highlight-box" style="margin-top:20px">
+      <p><strong style="color:#ff6666">Conclusión:</strong> La búsqueda no informada es el punto de partida fundamental en IA.
+      Son correctas y garantizadas, pero lentas para problemas grandes. El siguiente paso natural es agregar
+      <strong style="color:#ffbbbb">heurísticas</strong> (búsqueda informada) para guiar la exploración hacia la meta, como hace el algoritmo <strong style="color:#ffbbbb">A*</strong>.</p>
+    </div>
+    <div class="card-grid card-grid-3" style="margin-top:18px">
+      <div class="card">
+        <h4>DFS vs BFS</h4>
+        <p>DFS usa menos memoria pero BFS garantiza el camino más corto</p>
+      </div>
+      <div class="card">
+        <h4>UCS generaliza BFS</h4>
+        <p>BFS es UCS cuando todos los costos son iguales (= 1)</p>
+      </div>
+      <div class="card">
+        <h4>Bidireccional reduce b<sup>d</sup> → b<sup>d/2</sup></h4>
+        <p>Para b=10, d=6: de 10⁶=1M nodos a 10³=1K nodos</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════
+       SLIDE 9 — CIERRE
+  ════════════════════════════════════════ -->
+  <div class="slide slide-cover" id="slide-9">
+    <svg width="100" height="100" viewBox="0 0 100 100" style="margin-bottom:20px">
+      <circle cx="50" cy="50" r="48" fill="none" stroke="#cc0000" stroke-width="2"/>
+      <text x="50" y="57" text-anchor="middle" fill="#ff2222" font-size="32" font-weight="bold">✓</text>
+    </svg>
+    <h1 style="font-size:2.2rem">Resumen Final</h1>
+    <h2 style="margin-top:14px; font-size:1.1rem">Búsqueda No Informada (Determinista)</h2>
+
+    <div class="card-grid card-grid-2" style="margin-top:30px; max-width:700px; text-align:left">
+      <div class="card">
+        <h4>DFS — Profundidad</h4>
+        <p>Pila · Poco espacio · No óptimo</p>
+      </div>
+      <div class="card">
+        <h4>BFS — Amplitud</h4>
+        <p>Cola · Óptimo (iguales) · Mucho espacio</p>
+      </div>
+      <div class="card">
+        <h4>UCS — Costo Uniforme</h4>
+        <p>Cola prioritaria · Óptimo · Costos variables</p>
+      </div>
+      <div class="card">
+        <h4>Bidireccional</h4>
+        <p>Dos frentes · O(b<sup>d/2</sup>) · Meta definida</p>
+      </div>
+    </div>
+
+    <p style="margin-top:40px; color:#bb7777; font-size:0.85rem">Inteligencia Artificial · Universidad Libre · 2026</p>
+  </div>
+
+</div><!-- end slideshow -->
+
+<!-- ── Navigation ── -->
+<div class="nav">
+  <button id="btnPrev" onclick="changeSlide(-1)">◀ Anterior</button>
+  <span id="slide-counter">1 / 9</span>
+  <button id="btnNext" onclick="changeSlide(1)">Siguiente ▶</button>
+</div>
+
+<!-- ── Dots ── -->
+<div class="dots" id="dots"></div>
+
+<script>
+  const TOTAL = 9;
+  let current = 1;
+
+  // Build dots
+  const dotsEl = document.getElementById('dots');
+  for (let i = 1; i <= TOTAL; i++) {
+    const d = document.createElement('div');
+    d.className = 'dot' + (i === 1 ? ' active' : '');
+    d.title = 'Slide ' + i;
+    d.onclick = () => goTo(i);
+    dotsEl.appendChild(d);
+  }
+
+  function goTo(n) {
+    if (n < 1 || n > TOTAL) return;
+    document.getElementById('slide-' + current).classList.remove('active');
+    dotsEl.children[current - 1].classList.remove('active');
+    current = n;
+    const slide = document.getElementById('slide-' + current);
+    slide.classList.add('active');
+    // Force reflow for transition
+    slide.style.opacity = 0;
+    requestAnimationFrame(() => { slide.style.opacity = 1; });
+    dotsEl.children[current - 1].classList.add('active');
+    document.getElementById('slide-counter').textContent = current + ' / ' + TOTAL;
+    document.getElementById('btnPrev').disabled = current === 1;
+    document.getElementById('btnNext').disabled = current === TOTAL;
+    document.getElementById('progressBar').style.width = ((current / TOTAL) * 100) + '%';
+    document.getElementById('slideNum').textContent = current + ' / ' + TOTAL;
+  }
+
+  function changeSlide(dir) { goTo(current + dir); }
+
+  // Keyboard navigation
+  document.addEventListener('keydown', e => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowDown') changeSlide(1);
+    if (e.key === 'ArrowLeft'  || e.key === 'ArrowUp')   changeSlide(-1);
+  });
+
+  // Init
+  goTo(1);
+</script>
+</body>
+</html>
